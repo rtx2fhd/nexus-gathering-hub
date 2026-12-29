@@ -1,3 +1,4 @@
+import { tr } from "@/nexus/lib/i18n";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -59,7 +60,7 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
   const start = useCallback(
     async (next: Meta, video: boolean, ringTo?: string) => {
       if (engineRef.current) {
-        notify("أنت في مكالمة بالفعل. أنهِها أولًا.");
+        notify(tr("أنت في مكالمة بالفعل. أنهِها أولًا."));
         return;
       }
       if (startingRef.current) return;
@@ -68,7 +69,7 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
       try {
         iceServers = (await getIce()).iceServers;
       } catch {
-        notify("تعذر جلب إعدادات الاتصال، سنحاول بالإعدادات الافتراضية.");
+        notify(tr("تعذر جلب إعدادات الاتصال، سنحاول بالإعدادات الافتراضية."));
       }
       startingRef.current = false;
       const engine = new CallEngine({
@@ -96,13 +97,13 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
           const { error } = await supabase
             .from("call_signals")
             .insert({ room_id: next.room, from_id: me, to_id: ringTo, kind: "ring", payload: { video } });
-          if (error) throw new CallError("تعذر الاتصال بهذا المستخدم. المكالمات الخاصة متاحة بين الأصدقاء فقط.");
+          if (error) throw new CallError(tr("تعذر الاتصال بهذا المستخدم. المكالمات الخاصة متاحة بين الأصدقاء فقط."));
           ringTimer.current = setTimeout(() => {
-            if (engine.isRinging) void engine.leave("لم يتم الرد على المكالمة.");
+            if (engine.isRinging) void engine.leave(tr("لم يتم الرد على المكالمة."));
           }, 35_000);
         }
       } catch (e) {
-        void engine.leave(e instanceof CallError ? e.message : "تعذر بدء المكالمة. تحقق من اتصالك وحاول مجددًا.");
+        void engine.leave(e instanceof CallError ? e.message : tr("تعذر بدء المكالمة. تحقق من اتصالك وحاول مجددًا."));
       }
     },
     [me, notify, getIce],
@@ -135,13 +136,13 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
           }
           if (row.kind === "decline") {
             if (engine && engine.room === row.room_id && engine.isRinging)
-              void engine.leave(body.reason === "busy" ? "المستخدم في مكالمة أخرى." : "تم رفض المكالمة.");
+              void engine.leave(body.reason === "busy" ? tr("المستخدم في مكالمة أخرى.") : tr("تم رفض المكالمة."));
             return;
           }
           const ringing = incomingRef.current;
           if (row.kind === "bye" && ringing && ringing.room === row.room_id && ringing.from === row.from_id) {
             setIncoming(null);
-            notify("مكالمة فائتة.");
+            notify(tr("مكالمة فائتة."));
             return;
           }
           engine?.handleSignal(row);
@@ -195,7 +196,7 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
     if (accept) {
       const from = profileOf(ring.from);
       void start(
-        { room: ring.room, kind: "dm", title: from?.display_name ?? "مكالمة", peerId: ring.from },
+        { room: ring.room, kind: "dm", title: from?.display_name ?? tr("مكالمة"), peerId: ring.from },
         ring.video,
       );
     } else
@@ -220,19 +221,19 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
             </span>
           ))}
           {expanded && (
-            <div className="stage" role="region" aria-label="المكالمة">
+            <div className="stage" role="region" aria-label={tr("المكالمة")}>
               <div className="stage-head">
                 <div className="grow">
                   <b>{meta.title}</b>
                   <small>
                     {snap.status === "joining"
-                      ? "جارٍ تجهيز المكالمة…"
+                      ? tr("جارٍ تجهيز المكالمة…")
                       : snap.status === "ringing"
-                        ? "جارٍ الاتصال…"
-                        : `${snap.peers.length + 1} في المكالمة`}
+                        ? tr("جارٍ الاتصال…")
+                        : tr("{n} في المكالمة", { n: snap.peers.length + 1 })}
                   </small>
                 </div>
-                <button className="icon-btn" aria-label="تصغير المكالمة" onClick={() => setExpanded(false)}>
+                <button className="icon-btn" aria-label={tr("تصغير المكالمة")} onClick={() => setExpanded(false)}>
                   <Minimize2 />
                 </button>
               </div>
@@ -240,7 +241,7 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
                 {snap.screen && (
                   <div className="tile screen" data-testid="tile-screen-local">
                     <VideoEl stream={snap.screen} />
-                    <div className="tile-name">شاشتك</div>
+                    <div className="tile-name">{tr("شاشتك")}</div>
                   </div>
                 )}
                 {snap.peers.map(
@@ -248,14 +249,14 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
                     p.screen && (
                       <div className="tile screen" key={"s" + p.id} data-testid="tile-screen-remote">
                         <VideoEl stream={p.screen} />
-                        <div className="tile-name">شاشة {profileOf(p.id)?.display_name ?? "عضو"}</div>
+                        <div className="tile-nametr(">{tr("شاشة")} {profileOf(p.id)?.display_name ?? ")عضو"}</div>
                       </div>
                     ),
                 )}
                 <div className="tile" data-testid="tile-local">
                   {snap.camera && snap.local ? <VideoEl stream={snap.local} /> : <Avatar profile={profileOf(me)} />}
                   <div className="tile-name">
-                    {snap.muted && <MicOff />} أنت
+                    {snap.muted && <MicOff />} {tr("أنت")}
                   </div>
                 </div>
                 {snap.peers.map((p) => (
@@ -268,20 +269,20 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
                     {p.state !== "connected" && (
                       <div className="tile-state">
                         {p.state === "failed" || p.state === "disconnected"
-                          ? "انقطع الاتصال، نحاول مجددًا…"
-                          : "جارٍ الاتصال…"}
+                          ? tr("انقطع الاتصال، نحاول مجددًا…")
+                          : tr("جارٍ الاتصال…")}
                       </div>
                     )}
                     <div className="tile-name">
-                      {p.muted && <MicOff />} {profileOf(p.id)?.display_name ?? "عضو"}
+                      {p.muted && <MicOff />} {profileOf(p.id)?.display_name ?? tr("عضو")}
                     </div>
                   </div>
                 ))}
                 {waitingFor && (
                   <div className="tile" data-testid="tile-waiting">
                     <Avatar profile={profileOf(waitingFor)} />
-                    <div className="tile-state">{snap.status === "ringing" ? "يرنّ…" : "بانتظار الانضمام…"}</div>
-                    <div className="tile-name">{profileOf(waitingFor)?.display_name ?? "عضو"}</div>
+                    <div className="tile-state">{snap.status === "ringing" ? tr("يرنّ…") : tr("بانتظار الانضمام…")}</div>
+                    <div className="tile-name">{profileOf(waitingFor)?.display_name ?? tr("عضو")}</div>
                   </div>
                 )}
               </div>
@@ -290,21 +291,21 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
           <div className="call-dock glass">
             <div className="call-live">
               <b>
-                <span className="pulse" style={{ display: "inline-block", marginLeft: 8 }} />
-                {meta.kind === "channel" ? "قناة صوتية" : "مكالمة"} · {meta.title}
+                <span className="pulse" style={{ display: "inline-block", marginInlineEnd: 8 }} />
+                {meta.kind === "channel" ? tr("قناة صوتية") : tr("مكالمة")} · {meta.title}
               </b>
               <small>
                 {snap.status === "ringing"
-                  ? "جارٍ الاتصال…"
+                  ? tr("جارٍ الاتصال…")
                   : snap.status === "joining"
-                    ? "جارٍ التجهيز…"
-                    : `${snap.peers.length + 1} في الغرفة`}
+                    ? tr("جارٍ التجهيز…")
+                    : tr("{n} في الغرفة", { n: snap.peers.length + 1 })}
               </small>
             </div>
             <div className="call-controls">
               <button
                 className={"control" + (snap.muted ? " active" : "")}
-                aria-label={snap.muted ? "تشغيل المايك" : "كتم المايك"}
+                aria-label={snap.muted ? tr("تشغيل المايك") : tr("كتم المايك")}
                 aria-pressed={snap.muted}
                 onClick={() => engine.toggleMute()}
               >
@@ -312,7 +313,7 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
               </button>
               <button
                 className={"control" + (snap.deaf ? " active" : "")}
-                aria-label={snap.deaf ? "تشغيل صوت السماعة" : "كتم صوت السماعة"}
+                aria-label={snap.deaf ? tr("تشغيل صوت السماعة") : tr("كتم صوت السماعة")}
                 aria-pressed={snap.deaf}
                 onClick={() => engine.toggleDeaf()}
               >
@@ -320,7 +321,7 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
               </button>
               <button
                 className={"control" + (snap.sharing ? " active" : "")}
-                aria-label={snap.sharing ? "إيقاف مشاركة الشاشة" : "مشاركة الشاشة"}
+                aria-label={snap.sharing ? tr("إيقاف مشاركة الشاشة") : tr("مشاركة الشاشة")}
                 aria-pressed={snap.sharing}
                 disabled={snap.status === "joining"}
                 onClick={() => void engine.toggleShare()}
@@ -329,7 +330,7 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
               </button>
               <button
                 className={"control" + (snap.camera ? " active" : "")}
-                aria-label={snap.camera ? "إيقاف الكاميرا" : "تشغيل الكاميرا"}
+                aria-label={snap.camera ? tr("إيقاف الكاميرا") : tr("تشغيل الكاميرا")}
                 aria-pressed={snap.camera}
                 disabled={snap.status === "joining"}
                 onClick={() => void engine.toggleCamera()}
@@ -338,12 +339,12 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
               </button>
               <button
                 className="control"
-                aria-label={expanded ? "تصغير المكالمة" : "تكبير المكالمة"}
+                aria-label={expanded ? tr("تصغير المكالمة") : tr("تكبير المكالمة")}
                 onClick={() => setExpanded(!expanded)}
               >
                 {expanded ? <Minimize2 /> : <Maximize2 />}
               </button>
-              <button className="hangup" aria-label="إنهاء المكالمة" onClick={() => void engine.leave()}>
+              <button className="hangup" aria-label={tr("إنهاء المكالمة")} onClick={() => void engine.leave()}>
                 <PhoneOff />
               </button>
             </div>
@@ -352,15 +353,15 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
       )}
       {incoming && (
         <div className="modal-back">
-          <div className="incoming glass" role="dialog" aria-modal="true" aria-label="مكالمة واردة">
+          <div className="incoming glass" role="dialog" aria-modal="true" aria-label={tr("مكالمة واردة")}>
             <Avatar profile={profileOf(incoming.from)} />
-            <b>{profileOf(incoming.from)?.display_name ?? "صديق"}</b>
-            <p className="muted">{incoming.video ? "مكالمة فيديو واردة" : "مكالمة صوتية واردة"}</p>
+            <b>{profileOf(incoming.from)?.display_name ?? tr("صديق")}</b>
+            <p className="muted">{incoming.video ? tr("مكالمة فيديو واردة") : tr("مكالمة صوتية واردة")}</p>
             <div className="incoming-actions">
-              <button className="round accept" aria-label="رد" onClick={() => answer(true)}>
+              <button className="round accept" aria-label={tr("رد")} onClick={() => answer(true)}>
                 <Phone />
               </button>
-              <button className="round decline" aria-label="رفض" onClick={() => answer(false)}>
+              <button className="round decline" aria-label={tr("رفض")} onClick={() => answer(false)}>
                 <PhoneOff />
               </button>
             </div>

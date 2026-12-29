@@ -1,6 +1,8 @@
+import { locale, tr } from "@/nexus/lib/i18n";
+import { parseInviteCode } from "@/nexus/lib/invites";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, AudioLines, FileText, MessageCircle, Plus, Send, Trash2 } from "lucide-react";
+import { ArrowRight, AudioLines, FileText, MessageCircle, Plus, Send, Trash2, UserPlus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { mediaErrorMessage } from "../call/engine";
 import { fetchMessages, uploadFile, type Bot, type ChatTarget, type Message, type Profile } from "../lib/data";
@@ -18,10 +20,11 @@ type Props = {
   canModerate: boolean;
   canSend: boolean;
   actions?: ReactNode;
+  onInvite?: (code: string) => void;
   onBack: () => void;
 };
 
-export function ChatView({ me, target, title, subtitle, headAvatar, people, bots, canModerate, canSend, actions, onBack }: Props) {
+export function ChatView({ me, target, title, subtitle, headAvatar, people, bots, canModerate, canSend, actions, onInvite, onBack }: Props) {
   const notify = useNotify();
   const qc = useQueryClient();
   const targetKey = target.kind === "dm" ? "dm:" + target.other : "ch:" + target.channelId;
@@ -75,7 +78,7 @@ export function ChatView({ me, target, title, subtitle, headAvatar, people, bots
       await insert({ content });
       setDraft("");
     } catch (err) {
-      notify(target.kind === "dm" ? "تعذر الإرسال. الرسائل الخاصة متاحة بين الأصدقاء فقط." : arError(err));
+      notify(target.kind === "dm" ? tr("تعذر الإرسال. الرسائل الخاصة متاحة بين الأصدقاء فقط.") : arError(err));
     } finally {
       setBusy(false);
     }
@@ -87,7 +90,7 @@ export function ChatView({ me, target, title, subtitle, headAvatar, people, bots
       const path = await uploadFile("attachments", me, blob, ext);
       await insert({ content: "", attachment_path: path, attachment_type: type, attachment_name: name });
     } catch (err) {
-      notify("تعذر إرسال المرفق: " + arError(err));
+      notify(tr("تعذر إرسال المرفق: ") + arError(err));
     } finally {
       setBusy(false);
     }
@@ -96,7 +99,7 @@ export function ChatView({ me, target, title, subtitle, headAvatar, people, bots
   function pickFile(file: File | undefined) {
     if (!file) return;
     if (file.size > 20 * 1024 * 1024) {
-      notify("الحد الأقصى لحجم الملف 20 ميجابايت.");
+      notify(tr("الحد الأقصى لحجم الملف 20 ميجابايت."));
       return;
     }
     const ext = file.name.includes(".") ? (file.name.split(".").pop() ?? "bin") : "bin";
@@ -109,7 +112,7 @@ export function ChatView({ me, target, title, subtitle, headAvatar, people, bots
       return;
     }
     if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-      notify("تسجيل الصوت غير مدعوم في هذا المتصفح.");
+      notify(tr("تسجيل الصوت غير مدعوم في هذا المتصفح."));
       return;
     }
     let stream: MediaStream;
@@ -132,11 +135,11 @@ export function ChatView({ me, target, title, subtitle, headAvatar, people, bots
       const type = rec.mimeType || mime || "audio/webm";
       const blob = new Blob(chunks, { type });
       if (blob.size < 600) {
-        notify("التسجيل قصير جدًا.");
+        notify(tr("التسجيل قصير جدًا."));
         return;
       }
       const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
-      void sendAttachment(blob, ext, "audio", "رسالة صوتية");
+      void sendAttachment(blob, ext, "audio", tr("رسالة صوتية"));
     };
     rec.start();
     recorder.current = rec;
@@ -152,7 +155,7 @@ export function ChatView({ me, target, title, subtitle, headAvatar, people, bots
   return (
     <section className="chat-layout">
       <div className="chat-head">
-        <button className="icon-btn back-btn" aria-label="رجوع" onClick={onBack}>
+        <button className="icon-btn back-btn" aria-label={tr("رجوع")} onClick={onBack}>
           <ArrowRight />
         </button>
         {headAvatar}
@@ -167,22 +170,28 @@ export function ChatView({ me, target, title, subtitle, headAvatar, people, bots
           const mine = m.sender_id === me;
           const bot = m.bot_id ? bots.get(m.bot_id) : undefined;
           const sender = m.sender_id ? people.get(m.sender_id) : undefined;
-          const name = bot ? bot.name : (sender?.display_name ?? "عضو");
+          const name = bot ? bot.name : (sender?.display_name ?? tr("عضو"));
+          const invite = !mine && !bot && onInvite ? parseInviteCode(m.content) : null;
           return (
             <div className={"message" + (mine ? " mine" : "")} key={m.id} data-testid="message">
               {bot ? <Avatar name={bot.name} color={bot.color} className="tiny" /> : <Avatar profile={sender ?? null} className="tiny" />}
               <div className="msg-body">
                 <div className="message-meta">
                   <b>{name}</b>
-                  {bot && <span className="badge bot">بوت</span>}
-                  <small>{new Date(m.created_at).toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" })}</small>
+                  {bot && <span className="badge bot">{tr("بوت")}</span>}
+                  <small>{new Date(m.created_at).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" })}</small>
                   {(mine || (canModerate && target.kind === "channel")) && (
-                    <button className="msg-del" aria-label="حذف الرسالة" onClick={() => void remove(m)}>
+                    <button className="msg-del" aria-label={tr("حذف الرسالة")} onClick={() => void remove(m)}>
                       <Trash2 size={13} />
                     </button>
                   )}
                 </div>
                 {m.content && <p>{m.content}</p>}
+                {invite && onInvite && (
+                  <button className="outline-btn invite-join" onClick={() => onInvite(invite)}>
+                    <UserPlus size={14} /> {tr("انضم إلى السيرفر")}
+                  </button>
+                )}
                 <Attachment m={m} />
               </div>
             </div>
@@ -191,8 +200,8 @@ export function ChatView({ me, target, title, subtitle, headAvatar, people, bots
         {!messages.length && !isPending && (
           <div className="empty-chat">
             <MessageCircle size={32} />
-            <b>ابدأ محادثة جديدة</b>
-            <span>رسائلك ستظهر هنا.</span>
+            <b>{tr("ابدأ محادثة جديدة")}</b>
+            <span>{tr("رسائلك ستظهر هنا.")}</span>
           </div>
         )}
         <div ref={endRef} />
@@ -200,26 +209,26 @@ export function ChatView({ me, target, title, subtitle, headAvatar, people, bots
       {canSend ? (
         <form className="composer" onSubmit={sendMessage}>
           <input ref={fileRef} type="file" hidden data-testid="file-input" onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }} />
-          <button type="button" className="icon-btn" aria-label="إرفاق ملف" disabled={busy} onClick={() => fileRef.current?.click()}>
+          <button type="button" className="icon-btn" aria-label={tr("إرفاق ملف")} disabled={busy} onClick={() => fileRef.current?.click()}>
             <Plus />
           </button>
-          <input value={draft} maxLength={4000} onChange={(e) => setDraft(e.target.value)} placeholder="اكتب رسالة..." aria-label="اكتب رسالة" />
+          <input value={draft} maxLength={4000} onChange={(e) => setDraft(e.target.value)} placeholder={tr("اكتب رسالة...")} aria-label={tr("اكتب رسالة")} />
           <button
             type="button"
             className={"icon-btn" + (recording ? " rec" : "")}
-            aria-label={recording ? "إيقاف التسجيل وإرسال" : "تسجيل رسالة صوتية"}
+            aria-label={recording ? tr("إيقاف التسجيل وإرسال") : tr("تسجيل رسالة صوتية")}
             aria-pressed={recording}
             disabled={busy && !recording}
             onClick={() => void toggleRecord()}
           >
             <AudioLines />
           </button>
-          <button className="send-btn" aria-label="إرسال" disabled={busy}>
+          <button className="send-btn" aria-label={tr("إرسال")} disabled={busy}>
             <Send size={18} />
           </button>
         </form>
       ) : (
-        <div className="empty-note">لا يمكنك الإرسال في هذه المحادثة.</div>
+        <div className="empty-note">{tr("لا يمكنك الإرسال في هذه المحادثة.")}</div>
       )}
     </section>
   );
@@ -228,17 +237,17 @@ export function ChatView({ me, target, title, subtitle, headAvatar, people, bots
 function Attachment({ m }: { m: Message }) {
   const url = useSignedUrl("attachments", m.attachment_path);
   if (!m.attachment_path) return null;
-  if (!url) return <span className="hint">جارٍ تحميل المرفق…</span>;
+  if (!url) return <span className="hint">{tr("جارٍ تحميل المرفق…")}</span>;
   if (m.attachment_type === "image")
     return (
       <a href={url} target="_blank" rel="noreferrer">
-        <img className="attach-img" src={url} alt={m.attachment_name ?? "صورة"} loading="lazy" />
+        <img className="attach-img" src={url} alt={m.attachment_name ?? tr("صورة")} loading="lazy" />
       </a>
     );
   if (m.attachment_type === "audio") return <audio controls preload="metadata" src={url} />;
   return (
     <a className="attach-file" href={url} target="_blank" rel="noreferrer" download={m.attachment_name ?? true}>
-      <FileText size={15} /> {m.attachment_name ?? "ملف"}
+      <FileText size={15} /> {m.attachment_name ?? tr("ملف")}
     </a>
   );
 }

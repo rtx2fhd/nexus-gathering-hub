@@ -1,3 +1,5 @@
+import { tr } from "@/nexus/lib/i18n";
+import { setLang, usePrefs } from "@/nexus/lib/prefs";
 import { StudioMark } from "@/nexus/lib/StudioMark";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -24,6 +26,7 @@ export const Route = createFileRoute("/auth")({
 type Mode = "login" | "signup" | "forgot";
 
 function AuthPage() {
+  const { lang } = usePrefs();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<Mode>("login");
@@ -78,15 +81,15 @@ function AuthPage() {
           redirectTo: `${window.location.origin}/reset-password`,
         });
         if (err) throw err;
-        setNotice("أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.");
+        setNotice(tr("أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني."));
       } else if (mode === "signup") {
         if (!isValidUsername(username)) {
-          setError("اسم المستخدم: 3 إلى 24 حرفًا إنجليزيًا صغيرًا أو رقمًا أو _.");
+          setError(tr("اسم المستخدم: 3 إلى 24 حرفًا إنجليزيًا صغيرًا أو رقمًا أو _."));
           return;
         }
         const { data: free } = await supabase.rpc("username_available", { _username: username });
         if (free === false) {
-          setError("اسم المستخدم محجوز. اختر اسمًا آخر.");
+          setError(tr("اسم المستخدم محجوز. اختر اسمًا آخر."));
           return;
         }
         const { data, error: err } = await supabase.auth.signUp({
@@ -100,9 +103,9 @@ function AuthPage() {
         if (err) throw err;
         if (data.session) await enterApp();
         else if (data.user && data.user.identities && data.user.identities.length === 0)
-          setError("هذا البريد مسجّل مسبقًا. سجّل الدخول بدلًا من ذلك.");
+          setError(tr("هذا البريد مسجّل مسبقًا. سجّل الدخول بدلًا من ذلك."));
         else {
-          setNotice("أرسلنا رابط التحقق إلى بريدك الإلكتروني. افتح الرسالة لتفعيل الحساب ثم سجّل الدخول.");
+          setNotice(tr("أرسلنا رابط التحقق إلى بريدك الإلكتروني. افتح الرسالة لتفعيل الحساب ثم سجّل الدخول."));
           setCanResend(true);
         }
       } else {
@@ -127,7 +130,7 @@ function AuthPage() {
       options: { emailRedirectTo: `${window.location.origin}/app` },
     });
     if (err) setError(arError(err));
-    else setNotice("أعدنا إرسال رسالة التحقق. تفقّد بريدك.");
+    else setNotice(tr("أعدنا إرسال رسالة التحقق. تفقّد بريدك."));
   }
 
   async function switchTo(account: SavedAccount) {
@@ -140,7 +143,7 @@ function AuthPage() {
       forgetAccount(account.id);
       setAccounts(listAccounts());
       setEmail(account.email);
-      setError("انتهت جلسة هذا الحساب. سجّل الدخول من جديد.");
+      setError(tr("انتهت جلسة هذا الحساب. سجّل الدخول من جديد."));
       return;
     }
     await enterApp();
@@ -159,25 +162,25 @@ function AuthPage() {
             <span>NEXUS</span>
           </div>
           <p className="eyebrow">YOUR SPACE. YOUR PEOPLE.</p>
-          <h1>{mode === "login" ? "مرحباً بعودتك" : mode === "signup" ? "أنشئ مساحتك" : "استعادة كلمة المرور"}</h1>
+          <h1>{mode === "login" ? tr("مرحباً بعودتك") : mode === "signup" ? tr("أنشئ مساحتك") : tr("استعادة كلمة المرور")}</h1>
           <p className="muted">
-            {mode === "forgot" ? "اكتب بريدك وسنرسل لك رابط الاستعادة" : "ادخل إلى مجتمعك وابدأ التواصل"}
+            {mode === "forgot" ? tr("اكتب بريدك وسنرسل لك رابط الاستعادة") : tr("ادخل إلى مجتمعك وابدأ التواصل")}
           </p>
           <form onSubmit={submit} className="auth-form">
             {mode === "signup" && (
               <>
                 <label>
-                  اسم العرض
+                  {tr("اسم العرض")}
                   <input
                     className="rtl"
                     value={displayName}
                     maxLength={40}
                     onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="اسمك داخل NEXUS"
+                    placeholder={tr("اسمك داخل NEXUS")}
                   />
                 </label>
                 <label>
-                  اسم المستخدم
+                  {tr("اسم المستخدم")}
                   <input
                     required
                     value={username}
@@ -187,15 +190,15 @@ function AuthPage() {
                     autoCapitalize="none"
                   />
                   {username.length > 0 && !isValidUsername(username) && (
-                    <span className="hint bad-text">3 أحرف على الأقل: حروف إنجليزية صغيرة وأرقام و _</span>
+                    <span className="hint bad-text">{tr("3 أحرف على الأقل: حروف إنجليزية صغيرة وأرقام و _")}</span>
                   )}
-                  {available === true && <span className="hint ok-text">اسم المستخدم متاح</span>}
-                  {available === false && <span className="hint bad-text">اسم المستخدم محجوز</span>}
+                  {available === true && <span className="hint ok-text">{tr("اسم المستخدم متاح")}</span>}
+                  {available === false && <span className="hint bad-text">{tr("اسم المستخدم محجوز")}</span>}
                 </label>
               </>
             )}
             <label>
-              البريد الإلكتروني
+              {tr("البريد الإلكتروني")}
               <input
                 type="email"
                 required
@@ -207,14 +210,14 @@ function AuthPage() {
             </label>
             {mode !== "forgot" && (
               <label>
-                كلمة المرور
+                {tr("كلمة المرور")}
                 <input
                   type="password"
                   required
                   minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="6 أحرف على الأقل"
+                  placeholder={tr("6 أحرف على الأقل")}
                   autoComplete={mode === "signup" ? "new-password" : "current-password"}
                 />
               </label>
@@ -223,27 +226,27 @@ function AuthPage() {
             {notice && <div className="notice">{notice}</div>}
             {canResend && (
               <button type="button" className="link-btn" onClick={resend}>
-                إعادة إرسال رسالة التحقق
+                {tr("إعادة إرسال رسالة التحقق")}
               </button>
             )}
             <button className="primary full" disabled={busy}>
-              {mode === "login" ? "تسجيل الدخول" : mode === "signup" ? "إنشاء الحساب" : "إرسال رابط الاستعادة"}{" "}
+              {mode === "login" ? tr("تسجيل الدخول") : mode === "signup" ? tr("إنشاء الحساب") : tr("إرسال رابط الاستعادة")}{" "}
               <ChevronDown size={16} />
             </button>
           </form>
           {mode === "login" && (
             <button className="switch" onClick={() => reset("forgot")}>
-              نسيت كلمة المرور؟
+              {tr("نسيت كلمة المرور؟")}
             </button>
           )}
           <div>
             <button className="switch" onClick={() => reset(mode === "login" ? "signup" : "login")}>
-              {mode === "login" ? "ما عندك حساب؟ أنشئ حساب" : "عندك حساب؟ سجّل دخولك"}
+              {mode === "login" ? tr("ما عندك حساب؟ أنشئ حساب") : tr("عندك حساب؟ سجّل دخولك")}
             </button>
           </div>
           {others.length > 0 && (
-            <div style={{ marginTop: 18, textAlign: "right" }}>
-              <div className="nav-label">حسابات محفوظة على هذا الجهاز</div>
+            <div style={{ marginTop: 18, textAlign: "start" }}>
+              <div className="nav-label">{tr("حسابات محفوظة على هذا الجهاز")}</div>
               {others.map((a) => (
                 <button key={a.id} className="account-row" onClick={() => switchTo(a)}>
                   <div className="avatar">{(a.name[0] ?? "?").toUpperCase()}</div>
@@ -251,7 +254,7 @@ function AuthPage() {
                     <b>{a.name}</b>
                     <small>{a.email}</small>
                   </div>
-                  <span className="hint">تبديل</span>
+                  <span className="hint">{tr("تبديل")}</span>
                 </button>
               ))}
             </div>
@@ -259,12 +262,12 @@ function AuthPage() {
           {currentId && (
             <div style={{ marginTop: 12 }}>
               <Link to="/app" className="link-btn">
-                العودة إلى حسابي الحالي
+                {tr("العودة إلى حسابي الحالي")}
               </Link>
             </div>
           )}
           <div className="secure">
-            <Shield size={14} /> تسجيل آمن بالبريد الإلكتروني مع التحقق
+            <Shield size={14} /> {tr("تسجيل آمن بالبريد الإلكتروني مع التحقق")}
           </div>
           <div className="studio-row">
             <StudioMark />

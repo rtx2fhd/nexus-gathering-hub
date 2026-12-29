@@ -1,3 +1,4 @@
+import { tr } from "@/nexus/lib/i18n";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Activity, Ban, Check, MessageCircle, MoreHorizontal, Phone, User, UserMinus, Video, X } from "lucide-react";
@@ -52,23 +53,23 @@ export function FriendsView({ me, data, blocked, search, now, sub, setSub, onMes
         <div>
           <p className="eyebrow">COMMUNITY / CONNECTIONS</p>
           <h1>
-            أصدقاؤك<span className="accent">.</span>
+            {tr("أصدقاؤك")}<span className="accent">.</span>
           </h1>
-          <p className="muted">كل لحظاتكم ومحادثاتكم في مكان واحد.</p>
+          <p className="muted">{tr("كل لحظاتكم ومحادثاتكم في مكان واحد.")}</p>
         </div>
         <div className="online-pill">
-          <i /> {onlineCount} متصل الآن
+          <i /> {onlineCount} {tr("متصل الآن")}
         </div>
       </div>
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={sub === "all"} className={"tab" + (sub === "all" ? " active" : "")} onClick={() => setSub("all")}>
-          الكل <span>{data.friends.length}</span>
+          {tr("الكل")} <span>{data.friends.length}</span>
         </button>
         <button role="tab" aria-selected={sub === "requests"} className={"tab" + (sub === "requests" ? " active" : "")} onClick={() => setSub("requests")}>
-          طلبات الصداقة <span>{data.incoming.length}</span>
+          {tr("طلبات الصداقة")} <span>{data.incoming.length}</span>
         </button>
         <button role="tab" aria-selected={sub === "blocked"} className={"tab" + (sub === "blocked" ? " active" : "")} onClick={() => setSub("blocked")}>
-          المحظورون <span>{blocked.length}</span>
+          {tr("المحظورون")} <span>{blocked.length}</span>
         </button>
       </div>
 
@@ -79,27 +80,27 @@ export function FriendsView({ me, data, blocked, search, now, sub, setSub, onMes
               const online = isOnline(f.profile.last_seen_at, now);
               return (
                 <div className="friend-row" key={f.friendshipId} data-testid="friend-row">
-                  <button style={{ background: "none", padding: 0 }} aria-label={"ملف " + f.profile.display_name} onClick={() => onProfile(f.profile.id)}>
+                  <button style={{ background: "none", padding: 0 }} aria-label={tr("ملف ") + f.profile.display_name} onClick={() => onProfile(f.profile.id)}>
                     <Avatar profile={f.profile} online={online} />
                   </button>
                   <div className="friend-info">
                     <b>{f.profile.display_name}</b>
                     <small>@{f.profile.username}</small>
                   </div>
-                  <span className={"status" + (online ? " online" : "")}>{online ? "متصل" : "غير متصل"}</span>
+                  <span className={"status" + (online ? " online" : "")}>{online ? tr("متصل") : tr("غير متصل")}</span>
                   <div className="friend-actions">
-                    <button className="icon-btn" title="رسالة" aria-label="رسالة" onClick={() => onMessage(f.profile)}>
+                    <button className="icon-btn" title={tr("رسالة")} aria-label={tr("رسالة")} onClick={() => onMessage(f.profile)}>
                       <MessageCircle size={17} />
                     </button>
-                    <button className="call-btn" title="اتصال صوتي" aria-label="اتصال صوتي" onClick={() => call.startDm(f.profile, false)}>
+                    <button className="call-btn" title={tr("اتصال صوتي")} aria-label={tr("اتصال صوتي")} onClick={() => call.startDm(f.profile, false)}>
                       <Phone size={16} />
                     </button>
-                    <button className="icon-btn" title="اتصال فيديو" aria-label="اتصال فيديو" onClick={() => call.startDm(f.profile, true)}>
+                    <button className="icon-btn" title={tr("اتصال فيديو")} aria-label={tr("اتصال فيديو")} onClick={() => call.startDm(f.profile, true)}>
                       <Video size={17} />
                     </button>
                     <button
                       className="icon-btn"
-                      aria-label="خيارات الصديق"
+                      aria-label={tr("خيارات الصديق")}
                       aria-expanded={menu === f.friendshipId}
                       onClick={() => setMenu(menu === f.friendshipId ? null : f.friendshipId)}
                     >
@@ -108,13 +109,13 @@ export function FriendsView({ me, data, blocked, search, now, sub, setSub, onMes
                     {menu === f.friendshipId && (
                       <div className="pop" role="menu">
                         <button role="menuitem" onClick={() => { setMenu(null); onProfile(f.profile.id); }}>
-                          <User size={15} /> عرض الملف الشخصي
+                          <User size={15} /> {tr("عرض الملف الشخصي")}
                         </button>
-                        <button role="menuitem" onClick={() => run(() => removeFriendship(f.friendshipId), "تم حذف الصديق")}>
-                          <UserMinus size={15} /> حذف الصديق
+                        <button role="menuitem" onClick={() => run(() => removeFriendship(f.friendshipId), tr("تم حذف الصديق"))}>
+                          <UserMinus size={15} /> {tr("حذف الصديق")}
                         </button>
-                        <button role="menuitem" className="danger" onClick={() => run(() => blockUser(me, f.profile.id), "تم حظر المستخدم")}>
-                          <Ban size={15} /> حظر
+                        <button role="menuitem" className="danger" onClick={() => run(() => blockUser(me, f.profile.id), tr("تم حظر المستخدم"))}>
+                          <Ban size={15} /> {tr("حظر")}
                         </button>
                       </div>
                     )}
@@ -125,19 +126,19 @@ export function FriendsView({ me, data, blocked, search, now, sub, setSub, onMes
           </div>
           {friends.length === 0 && (
             <div className="empty-block">
-              <b>{q ? "لا نتائج مطابقة" : "لا أصدقاء بعد"}</b>
-              <span>{q ? "جرّب اسمًا آخر." : "اضغط «إضافة صديق» واكتب اسم المستخدم لإرسال طلب."}</span>
+              <b>{q ? tr("لا نتائج مطابقة") : tr("لا أصدقاء بعد")}</b>
+              <span>{q ? tr("جرّب اسمًا آخر.") : tr("اضغط «إضافة صديق» واكتب اسم المستخدم لإرسال طلب.")}</span>
             </div>
           )}
           <div className="empty-note">
-            <Activity size={17} /> تظهر النقطة الخضراء بجانب أصدقائك المتصلين الآن.
+            <Activity size={17} /> {tr("تظهر النقطة الخضراء بجانب أصدقائك المتصلين الآن.")}
           </div>
         </>
       )}
 
       {sub === "requests" && (
         <>
-          <div className="section-title">طلبات واردة</div>
+          <div className="section-title">{tr("طلبات واردة")}</div>
           <div className="friend-list">
             {data.incoming.map((f) => (
               <div className="friend-row" key={f.friendshipId} data-testid="request-row">
@@ -147,34 +148,34 @@ export function FriendsView({ me, data, blocked, search, now, sub, setSub, onMes
                   <small>@{f.profile.username}</small>
                 </div>
                 <div className="row-actions">
-                  <button className="call-btn" aria-label="قبول" onClick={() => run(() => acceptFriend(f.friendshipId), "تم قبول الطلب")}>
+                  <button className="call-btn" aria-label={tr("قبول")} onClick={() => run(() => acceptFriend(f.friendshipId), tr("تم قبول الطلب"))}>
                     <Check size={16} />
                   </button>
-                  <button className="icon-btn" aria-label="رفض" onClick={() => run(() => removeFriendship(f.friendshipId), "تم رفض الطلب")}>
+                  <button className="icon-btn" aria-label={tr("رفض")} onClick={() => run(() => removeFriendship(f.friendshipId), tr("تم رفض الطلب"))}>
                     <X size={17} />
                   </button>
                 </div>
               </div>
             ))}
-            {data.incoming.length === 0 && <div className="empty-note">لا توجد طلبات واردة.</div>}
+            {data.incoming.length === 0 && <div className="empty-note">{tr("لا توجد طلبات واردة.")}</div>}
           </div>
-          <div className="section-title">طلبات أرسلتها</div>
+          <div className="section-title">{tr("طلبات أرسلتها")}</div>
           <div className="friend-list">
             {data.outgoing.map((f) => (
               <div className="friend-row" key={f.friendshipId}>
                 <Avatar profile={f.profile} />
                 <div className="friend-info">
                   <b>{f.profile.display_name}</b>
-                  <small>@{f.profile.username} · بانتظار القبول</small>
+                  <small>@{f.profile.username} {tr("· بانتظار القبول")}</small>
                 </div>
                 <div className="row-actions">
-                  <button className="outline-btn" onClick={() => run(() => removeFriendship(f.friendshipId), "تم إلغاء الطلب")}>
-                    إلغاء الطلب
+                  <button className="outline-btn" onClick={() => run(() => removeFriendship(f.friendshipId), tr("تم إلغاء الطلب"))}>
+                    {tr("إلغاء الطلب")}
                   </button>
                 </div>
               </div>
             ))}
-            {data.outgoing.length === 0 && <div className="empty-note">لم ترسل طلبات معلّقة.</div>}
+            {data.outgoing.length === 0 && <div className="empty-note">{tr("لم ترسل طلبات معلّقة.")}</div>}
           </div>
         </>
       )}
@@ -189,13 +190,13 @@ export function FriendsView({ me, data, blocked, search, now, sub, setSub, onMes
                 <small>@{p.username}</small>
               </div>
               <div className="row-actions">
-                <button className="outline-btn" onClick={() => run(() => unblockUser(me, p.id), "تم إلغاء الحظر")}>
-                  إلغاء الحظر
+                <button className="outline-btn" onClick={() => run(() => unblockUser(me, p.id), tr("تم إلغاء الحظر"))}>
+                  {tr("إلغاء الحظر")}
                 </button>
               </div>
             </div>
           ))}
-          {blocked.length === 0 && <div className="empty-note">لم تحظر أي مستخدم.</div>}
+          {blocked.length === 0 && <div className="empty-note">{tr("لم تحظر أي مستخدم.")}</div>}
         </div>
       )}
     </section>

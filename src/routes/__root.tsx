@@ -1,3 +1,4 @@
+import { tr } from "@/nexus/lib/i18n";
 import { StudioMark } from "@/nexus/lib/StudioMark";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -15,22 +16,24 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { rememberSession } from "@/nexus/lib/accounts";
+import { loadPrefs, usePrefs } from "@/nexus/lib/prefs";
 
 function NotFoundComponent() {
+  usePrefs();
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">الصفحة غير موجودة</h2>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">{tr("الصفحة غير موجودة")}</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          الصفحة التي تبحث عنها غير موجودة أو تم نقلها.
+          {tr("الصفحة التي تبحث عنها غير موجودة أو تم نقلها.")}
         </p>
         <div className="mt-6">
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            العودة للرئيسية
+            {tr("العودة للرئيسية")}
           </Link>
         </div>
         <div className="studio-row">
@@ -43,6 +46,7 @@ function NotFoundComponent() {
 
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
+  usePrefs();
   const router = useRouter();
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
@@ -52,10 +56,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          تعذر تحميل الصفحة
+          {tr("تعذر تحميل الصفحة")}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          حدث خطأ من جهتنا. حاول مجددًا أو عد إلى الرئيسية.
+          {tr("حدث خطأ من جهتنا. حاول مجددًا أو عد إلى الرئيسية.")}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -65,13 +69,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            حاول مجددًا
+            {tr("حاول مجددًا")}
           </button>
           <a
             href="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            العودة للرئيسية
+            {tr("العودة للرئيسية")}
           </a>
         </div>
         <div className="studio-row">
@@ -120,8 +124,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const { lang, theme } = usePrefs();
   return (
-    <html lang="ar" dir="rtl">
+    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} data-theme={theme}>
       <head>
         <HeadContent />
       </head>
@@ -136,6 +141,9 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+
+  // Saved language and theme are applied after the first paint so server and browser markup match.
+  useEffect(() => loadPrefs(), []);
 
   // The single auth listener: keeps saved accounts fresh and reloads data when the user changes.
   useEffect(() => {

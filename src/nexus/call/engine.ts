@@ -1,3 +1,4 @@
+import { tr } from "@/nexus/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json, Tables } from "@/integrations/supabase/types";
 import type { IceServer } from "@/lib/ice.functions";
@@ -45,14 +46,14 @@ export class CallError extends Error {}
 /** Turns a browser media failure into a message the user can act on. */
 export function mediaErrorMessage(e: unknown, what: "mic" | "camera" | "screen"): string {
   const name = e instanceof DOMException || e instanceof Error ? e.name : "";
-  const thing = what === "mic" ? "المايك" : what === "camera" ? "الكاميرا" : "مشاركة الشاشة";
+  const thing = what === "mic" ? tr("المايك") : what === "camera" ? tr("الكاميرا") : tr("مشاركة الشاشة");
   if (name === "NotAllowedError" || name === "SecurityError")
     return what === "screen"
-      ? "لم تبدأ مشاركة الشاشة: تم إلغاؤها أو رفض الإذن."
-      : `تم رفض إذن ${thing}. اسمح به من إعدادات الموقع في المتصفح ثم حاول مجددًا.`;
-  if (name === "NotFoundError" || name === "OverconstrainedError") return `لم نعثر على ${thing} في هذا الجهاز.`;
-  if (name === "NotReadableError" || name === "AbortError") return `${thing} مستخدم من تطبيق آخر أو تعذر تشغيله.`;
-  return `تعذر تشغيل ${thing}.`;
+      ? tr("لم تبدأ مشاركة الشاشة: تم إلغاؤها أو رفض الإذن.")
+      : tr("تم رفض إذن {thing}. اسمح به من إعدادات الموقع في المتصفح ثم حاول مجددًا.", { thing });
+  if (name === "NotFoundError" || name === "OverconstrainedError") return tr("لم نعثر على {thing} في هذا الجهاز.", { thing });
+  if (name === "NotReadableError" || name === "AbortError") return tr("{thing} مستخدم من تطبيق آخر أو تعذر تشغيله.", { thing });
+  return tr("تعذر تشغيل {thing}.", { thing });
 }
 
 type Options = {
@@ -140,7 +141,7 @@ export class CallEngine {
 
   async join(video: boolean) {
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia)
-      throw new CallError("هذا المتصفح لا يدعم المكالمات، أو أن الصفحة ليست عبر اتصال آمن (HTTPS).");
+      throw new CallError(tr("هذا المتصفح لا يدعم المكالمات، أو أن الصفحة ليست عبر اتصال آمن (HTTPS)."));
     const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
     try {
       this.local = await navigator.mediaDevices.getUserMedia({ audio, video });
@@ -148,7 +149,7 @@ export class CallEngine {
       if (!video) throw new CallError(mediaErrorMessage(e, "mic"));
       try {
         this.local = await navigator.mediaDevices.getUserMedia({ audio, video: false });
-        this.opts.onNotice(mediaErrorMessage(e, "camera") + " تم الدخول بالصوت فقط.");
+        this.opts.onNotice(mediaErrorMessage(e, "camera") + tr(" تم الدخول بالصوت فقط."));
       } catch (e2) {
         throw new CallError(mediaErrorMessage(e2, "mic"));
       }
@@ -171,7 +172,7 @@ export class CallEngine {
       },
       { onConflict: "room_id,user_id" },
     );
-    if (error) throw new CallError("تعذر الانضمام للمكالمة: ليست لديك صلاحية دخول هذه الغرفة.");
+    if (error) throw new CallError(tr("تعذر الانضمام للمكالمة: ليست لديك صلاحية دخول هذه الغرفة."));
     if (this.ended) {
       await this.updateRow({ active: false });
       return;
@@ -382,7 +383,7 @@ export class CallEngine {
     }
     this.closePeer(peer);
     if (this.opts.endWhenAlone && this.peers.size === 0 && this.status === "active") {
-      void this.leave("انتهت المكالمة.");
+      void this.leave(tr("انتهت المكالمة."));
       return;
     }
     this.emit();
@@ -450,7 +451,7 @@ export class CallEngine {
       return;
     }
     if (!navigator.mediaDevices.getDisplayMedia) {
-      this.opts.onNotice("مشاركة الشاشة غير مدعومة في هذا المتصفح (غالبًا متصفحات الجوال).");
+      this.opts.onNotice(tr("مشاركة الشاشة غير مدعومة في هذا المتصفح (غالبًا متصفحات الجوال)."));
       return;
     }
     try {

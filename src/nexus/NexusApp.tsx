@@ -1,3 +1,4 @@
+import { tr } from "@/nexus/lib/i18n";
 import { StudioMark } from "@/nexus/lib/StudioMark";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -10,6 +11,7 @@ import {
   LogOut,
   Menu,
   MessageCircle,
+  Palette,
   Phone,
   Plus,
   Search,
@@ -24,6 +26,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { CallProvider, useCall } from "./call/CallProvider";
 import { forgetAccount, listAccounts } from "./lib/accounts";
 import { sendFriendRequest } from "./lib/actions";
+import { takePendingInvite } from "./lib/invites";
+import { usePrefs } from "./lib/prefs";
 import {
   fetchBlocked,
   fetchBots,
@@ -41,6 +45,7 @@ import {
 import { arError, canManageServer, channelRoom, isOnline } from "./lib/rules";
 import { Avatar, Modal, ToastProvider, useNotify } from "./lib/ui";
 import { ChatView } from "./views/ChatView";
+import { InviteModal, SettingsModal } from "./views/Extras";
 import { FriendsView, type FriendsSub } from "./views/FriendsView";
 import { ProfileModal, UserProfileModal } from "./views/ProfileModals";
 import { AddChannelModal, BotsView, ChannelsView, HashIcon, MembersView, NoServer } from "./views/ServerViews";
@@ -51,6 +56,7 @@ const EMPTY_FRIENDS: FriendData = { friends: [], incoming: [], outgoing: [] };
 const SERVER_COLORS = ["#8b7cff", "#30c9a4", "#ff9d68", "#5aa9ff", "#e56fb0"];
 
 export function NexusApp({ me, email }: { me: string; email: string }) {
+  usePrefs(); // re-render every screen when the language or theme changes
   return (
     <ToastProvider>
       <CallProvider me={me}>
@@ -75,6 +81,8 @@ function Shell({ me, email }: { me: string; email: string }) {
   const [showProfile, setShowProfile] = useState(false);
   const [viewUser, setViewUser] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
+  const [inviteFor, setInviteFor] = useState<string | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
   const { data: profile } = useQuery({ queryKey: ["profile", me], queryFn: () => fetchProfile(me) });
@@ -194,6 +202,21 @@ function Shell({ me, email }: { me: string; email: string }) {
     go("channels");
   };
 
+  async function joinByCode(code: string) {
+    const { data, error } = await supabase.rpc("join_server", { _code: code });
+    if (error) throw error;
+    await qc.invalidateQueries({ queryKey: ["servers"] });
+    notify(tr("انضممت إلى السيرفر"));
+    openServer(data);
+  }
+  const joinInvite = (code: string) => void joinByCode(code).catch((e: unknown) => notify(arError(e)));
+  // An invite link opened before the app (or before signing in) is used once the app is open.
+  useEffect(() => {
+    const code = takePendingInvite();
+    if (code) joinInvite(code);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function signOut() {
     await qc.cancelQueries();
     qc.clear();
@@ -211,10 +234,10 @@ function Shell({ me, email }: { me: string; email: string }) {
     await navigate({ to: "/auth", replace: true });
   }
 
-  const currentName = profile?.display_name || email.split("@")[0] || "عضو";
+  const currentName = profile?.display_name || email.split("@")[0] || tr("عضو");
   const dm = dmFriend ? (friends.friends.find((f) => f.profile.id === dmFriend.id)?.profile ?? null) : null;
   const crumb =
-    tab === "friends" ? "الأصدقاء" : tab === "messages" ? "الرسائل" : tab === "channels" ? "القنوات" : tab === "bots" ? "البوتات" : "الأعضاء";
+    tab === "friends" ? tr("الأصدقاء") : tab === "messages" ? tr("الرسائل") : tab === "channels" ? tr("القنوات") : tab === "bots" ? tr("البوتات") : tr("الأعضاء");
   const noServer = (what: string) => (
     <section className="content">
       <NoServer what={what} onCreate={() => setDialog("createServer")} onJoin={() => setDialog("joinServer")} />
@@ -227,8 +250,8 @@ function Shell({ me, email }: { me: string; email: string }) {
       <div className="ambient a2" />
       <div className={"drawer-back" + (drawer ? " open" : "")} onClick={() => setDrawer(false)} />
       <div className={"nav-drawer" + (drawer ? " open" : "")}>
-        <aside className="servers" aria-label="السيرفرات">
-          <button className="server-logo" title="الرئيسية" aria-label="الرئيسية" onClick={openHome}>
+        <aside className="servers" aria-label={tr("السيرفرات")}>
+          <button className="server-logo" title={tr("الرئيسية")} aria-label={tr("الرئيسية")} onClick={openHome}>
             N
           </button>
           <div className="server-line" />
@@ -238,16 +261,16 @@ function Shell({ me, email }: { me: string; email: string }) {
               className={"server-icon" + (activeServer === s.id ? " active" : "")}
               style={{ "--server": s.color || SERVER_COLORS[i % SERVER_COLORS.length] } as React.CSSProperties}
               title={s.name}
-              aria-label={"سيرفر " + s.name}
+              aria-label={tr("سيرفر ") + s.name}
               onClick={() => openServer(s.id)}
             >
               {s.name.slice(0, 2)}
             </button>
           ))}
-          <button className="server-add" title="إنشاء سيرفر" aria-label="إنشاء سيرفر" onClick={() => setDialog("createServer")}>
+          <button className="server-add" title={tr("إنشاء سيرفر")} aria-label={tr("إنشاء سيرفر")} onClick={() => setDialog("createServer")}>
             <Plus />
           </button>
-          <button className="server-add explore" title="الانضمام برمز دعوة" aria-label="الانضمام برمز دعوة" onClick={() => setDialog("joinServer")}>
+          <button className="server-add explore" title={tr("الانضمام برمز دعوة")} aria-label={tr("الانضمام برمز دعوة")} onClick={() => setDialog("joinServer")}>
             <Compass />
           </button>
         </aside>
@@ -257,7 +280,7 @@ function Shell({ me, email }: { me: string; email: string }) {
               <div className="brand-mark">N</div>
               <span>NEXUS</span>
             </div>
-            <button className="icon-btn" aria-label="إغلاق القائمة" onClick={() => setDrawer(false)}>
+            <button className="icon-btn" aria-label={tr("إغلاق القائمة")} onClick={() => setDrawer(false)}>
               <Menu />
             </button>
           </div>
@@ -265,13 +288,13 @@ function Shell({ me, email }: { me: string; email: string }) {
             <div className="workspace-name">
               {server?.name || "NEXUS"} <ChevronDown size={15} style={{ display: "inline" }} />
             </div>
-            <span className="live-dot" /> <small>مساحتك متصلة</small>
+            <span className="live-dot" /> <small>{tr("مساحتك متصلة")}</small>
           </div>
           <div className="search">
             <Search size={16} />
             <input
-              placeholder="ابحث عن صديق"
-              aria-label="ابحث عن صديق"
+              placeholder={tr("ابحث عن صديق")}
+              aria-label={tr("ابحث عن صديق")}
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -280,29 +303,32 @@ function Shell({ me, email }: { me: string; email: string }) {
               }}
             />
           </div>
-          <div className="nav-label">القائمة</div>
+          <div className="nav-label">{tr("القائمة")}</div>
           <button className={"nav-item" + (tab === "friends" ? " selected" : "")} onClick={() => go("friends")}>
-            <Users /> الأصدقاء <span className="nav-count">{friends.friends.length}</span>
+            <Users /> {tr("الأصدقاء")} <span className="nav-count">{friends.friends.length}</span>
           </button>
           <button className={"nav-item" + (tab === "messages" ? " selected" : "")} onClick={() => go("messages")}>
-            <MessageCircle /> الرسائل
+            <MessageCircle /> {tr("الرسائل")}
           </button>
           <button className={"nav-item" + (tab === "channels" ? " selected" : "")} onClick={() => { setChannel(null); go("channels"); }}>
-            <HashIcon /> القنوات
+            <HashIcon /> {tr("القنوات")}
           </button>
           <button className={"nav-item" + (tab === "bots" ? " selected" : "")} onClick={() => go("bots")}>
-            <BotIcon /> البوتات
+            <BotIcon /> {tr("البوتات")}
           </button>
           <button className={"nav-item" + (tab === "members" ? " selected" : "")} onClick={() => go("members")}>
-            <Shield /> الأعضاء والصلاحيات
+            <Shield /> {tr("الأعضاء والصلاحيات")}
+          </button>
+          <button className="nav-item" onClick={() => { setShowSettings(true); setDrawer(false); }}>
+            <Palette /> {tr("اللغة والمظهر")}
           </button>
 
           {server && (
             <>
               <div className="nav-label spaced">
-                القنوات النصية
+                {tr("القنوات النصية")}
                 {manage && (
-                  <button aria-label="إضافة قناة نصية" onClick={() => setDialog({ addChannel: "text" })}>
+                  <button aria-label={tr("إضافة قناة نصية")} onClick={() => setDialog({ addChannel: "text" })}>
                     <Plus size={15} />
                   </button>
                 )}
@@ -318,12 +344,12 @@ function Shell({ me, email }: { me: string; email: string }) {
             </>
           )}
           <div className="nav-label spaced">
-            القنوات الصوتية
+            {tr("القنوات الصوتية")}
             <button
-              aria-label="إضافة قناة صوتية"
+              aria-label={tr("إضافة قناة صوتية")}
               onClick={() => {
-                if (!server) notify("افتح سيرفرًا أولًا لإضافة قناة صوتية.");
-                else if (!manage) notify("إضافة القنوات متاحة للمالك والمشرفين فقط.");
+                if (!server) notify(tr("افتح سيرفرًا أولًا لإضافة قناة صوتية."));
+                else if (!manage) notify(tr("إضافة القنوات متاحة للمالك والمشرفين فقط."));
                 else setDialog({ addChannel: "voice" });
               }}
             >
@@ -341,7 +367,7 @@ function Shell({ me, email }: { me: string; email: string }) {
                 </button>
               );
             })}
-            {!server && <div className="hint" style={{ padding: "4px 12px" }}>افتح سيرفرًا لعرض قنواته الصوتية.</div>}
+            {!server && <div className="hint" style={{ padding: "4px 12px" }}>{tr("افتح سيرفرًا لعرض قنواته الصوتية.")}</div>}
           </div>
 
           <div className="side-bottom">
@@ -354,10 +380,10 @@ function Shell({ me, email }: { me: string; email: string }) {
                 <b>{currentName}</b>
                 <small>@{profile?.username || "member"}</small>
               </div>
-              <button className="icon-btn" aria-label="الملف الشخصي والإعدادات" onClick={() => setShowProfile(true)}>
+              <button className="icon-btn" aria-label={tr("الملف الشخصي والإعدادات")} onClick={() => setShowProfile(true)}>
                 <Settings size={17} />
               </button>
-              <button className="icon-btn" aria-label="تسجيل الخروج" onClick={() => void signOut()}>
+              <button className="icon-btn" aria-label={tr("تسجيل الخروج")} onClick={() => void signOut()}>
                 <LogOut size={17} />
               </button>
             </div>
@@ -368,28 +394,28 @@ function Shell({ me, email }: { me: string; email: string }) {
       <main className="main">
         <header className="topbar">
           <div className="crumb">
-            <button className="icon-btn menu-btn" aria-label="فتح القائمة" onClick={() => setDrawer(true)}>
+            <button className="icon-btn menu-btn" aria-label={tr("فتح القائمة")} onClick={() => setDrawer(true)}>
               <Menu />
             </button>
             <span>{crumb}</span>
             <span className="slash">/</span>
-            <small>{tab === "friends" ? "مساحتك الاجتماعية" : (server?.name ?? "NEXUS COMMUNITY")}</small>
+            <small>{tab === "friends" ? tr("مساحتك الاجتماعية") : (server?.name ?? "NEXUS COMMUNITY")}</small>
           </div>
           <div className="top-actions">
             <button
               className="icon-btn bell"
-              aria-label={`طلبات الصداقة (${friends.incoming.length})`}
+              aria-label={tr("طلبات الصداقة ({n})", { n: friends.incoming.length })}
               onClick={() => {
                 setFriendsSub("requests");
                 go("friends");
-                if (!friends.incoming.length) notify("لا توجد إشعارات جديدة");
+                if (!friends.incoming.length) notify(tr("لا توجد إشعارات جديدة"));
               }}
             >
               <Bell size={18} />
               {friends.incoming.length > 0 && <i>{friends.incoming.length}</i>}
             </button>
             <button className="outline-btn" onClick={() => setDialog("addFriend")}>
-              <UserPlus size={16} /> إضافة صديق
+              <UserPlus size={16} /> {tr("إضافة صديق")}
             </button>
           </div>
         </header>
@@ -415,19 +441,20 @@ function Shell({ me, email }: { me: string; email: string }) {
               me={me}
               target={{ kind: "dm", other: dm.id }}
               title={dm.display_name}
-              subtitle={isOnline(dm.last_seen_at, now) ? "متصل الآن" : "المراسلة المباشرة"}
+              subtitle={isOnline(dm.last_seen_at, now) ? tr("متصل الآن") : tr("المراسلة المباشرة")}
               headAvatar={<Avatar profile={dm} />}
               people={people}
               bots={botMap}
               canModerate={false}
               canSend
+              onInvite={joinInvite}
               onBack={() => setDmFriend(null)}
               actions={
                 <>
-                  <button className="icon-btn" aria-label="اتصال صوتي" onClick={() => call.startDm(dm, false)}>
+                  <button className="icon-btn" aria-label={tr("اتصال صوتي")} onClick={() => call.startDm(dm, false)}>
                     <Phone />
                   </button>
-                  <button className="icon-btn" aria-label="اتصال فيديو" onClick={() => call.startDm(dm, true)}>
+                  <button className="icon-btn" aria-label={tr("اتصال فيديو")} onClick={() => call.startDm(dm, true)}>
                     <Video />
                   </button>
                 </>
@@ -437,12 +464,12 @@ function Shell({ me, email }: { me: string; email: string }) {
             <section className="content">
               <p className="eyebrow">DIRECT / MESSAGES</p>
               <h1>
-                الرسائل<span className="accent">.</span>
+                {tr("الرسائل")}<span className="accent">.</span>
               </h1>
-              <p className="muted">اختر صديقًا لبدء المحادثة. الرسائل الخاصة متاحة بين الأصدقاء.</p>
+              <p className="muted">{tr("اختر صديقًا لبدء المحادثة. الرسائل الخاصة متاحة بين الأصدقاء.")}</p>
               <div className="friend-list">
                 {friends.friends.map((f) => (
-                  <button className="friend-row" style={{ width: "100%", background: "none", textAlign: "right" }} key={f.friendshipId} onClick={() => openDm(f.profile)}>
+                  <button className="friend-row" style={{ width: "100%", background: "none", textAlign: "start" }} key={f.friendshipId} onClick={() => openDm(f.profile)}>
                     <Avatar profile={f.profile} online={isOnline(f.profile.last_seen_at, now)} />
                     <div className="friend-info">
                       <b>{f.profile.display_name}</b>
@@ -457,8 +484,8 @@ function Shell({ me, email }: { me: string; email: string }) {
               {friends.friends.length === 0 && (
                 <div className="empty-block">
                   <MessageCircle size={32} />
-                  <b>لا محادثات بعد</b>
-                  <span>أضف صديقًا أولًا ثم ابدأ المراسلة.</span>
+                  <b>{tr("لا محادثات بعد")}</b>
+                  <span>{tr("أضف صديقًا أولًا ثم ابدأ المراسلة.")}</span>
                 </div>
               )}
             </section>
@@ -466,7 +493,7 @@ function Shell({ me, email }: { me: string; email: string }) {
 
         {tab === "channels" &&
           (!server ? (
-            noServer("القنوات")
+            noServer(tr("القنوات"))
           ) : channel ? (
             <ChatView
               key={channel.id}
@@ -495,24 +522,25 @@ function Shell({ me, email }: { me: string; email: string }) {
               onOpen={openChannel}
               onJoin={openChannel}
               onAdd={(kind) => setDialog({ addChannel: kind })}
+              onInvite={() => setInviteFor(server.id)}
             />
           ))}
 
-        {tab === "bots" && (server ? <BotsView me={me} server={server} bots={bots} channels={channels} myRole={myRole} /> : noServer("البوتات"))}
+        {tab === "bots" && (server ? <BotsView me={me} server={server} bots={bots} channels={channels} myRole={myRole} /> : noServer(tr("البوتات")))}
         {tab === "members" &&
           (server ? (
-            <MembersView key={server.id} me={me} server={server} members={members} myRole={myRole} onGone={openHome} onProfile={setViewUser} />
+            <MembersView key={server.id} me={me} server={server} members={members} myRole={myRole} onGone={openHome} onProfile={setViewUser} onInvite={() => setInviteFor(server.id)} />
           ) : (
-            noServer("الأعضاء والصلاحيات")
+            noServer(tr("الأعضاء والصلاحيات"))
           ))}
       </main>
 
       {dialog === "createServer" && (
         <NameDialog
-          title="إنشاء سيرفر"
-          label="اسم السيرفر"
-          placeholder="مثال: فريق الألعاب"
-          action="إنشاء"
+          title={tr("إنشاء سيرفر")}
+          label={tr("اسم السيرفر")}
+          placeholder={tr("مثال: فريق الألعاب")}
+          action={tr("إنشاء")}
           maxLength={50}
           onClose={() => setDialog(null)}
           onSubmit={async (name) => {
@@ -520,48 +548,49 @@ function Shell({ me, email }: { me: string; email: string }) {
             const { data, error } = await supabase.from("servers").insert({ name, owner_id: me, color }).select("id").single();
             if (error) throw error;
             await qc.invalidateQueries({ queryKey: ["servers"] });
-            notify("تم إنشاء السيرفر");
+            notify(tr("تم إنشاء السيرفر"));
             openServer(data.id);
+            setInviteFor(data.id);
           }}
         />
       )}
       {dialog === "joinServer" && (
         <NameDialog
-          title="الانضمام إلى سيرفر"
-          label="رمز الدعوة"
-          placeholder="مثال: 3fa85f6457"
-          action="انضمام"
+          title={tr("الانضمام إلى سيرفر")}
+          label={tr("رمز الدعوة")}
+          placeholder={tr("مثال: 3fa85f6457")}
+          action={tr("انضمام")}
           maxLength={20}
           ltr
           onClose={() => setDialog(null)}
           onSubmit={async (code) => {
-            const { data, error } = await supabase.rpc("join_server", { _code: code });
-            if (error) throw error;
-            await qc.invalidateQueries({ queryKey: ["servers"] });
-            notify("انضممت إلى السيرفر");
-            openServer(data);
+            await joinByCode(code);
           }}
         />
       )}
       {dialog === "addFriend" && (
         <NameDialog
-          title="إضافة صديق"
-          label="اسم المستخدم"
+          title={tr("إضافة صديق")}
+          label={tr("اسم المستخدم")}
           placeholder="username"
-          action="إرسال طلب الصداقة"
+          action={tr("إرسال طلب الصداقة")}
           maxLength={25}
           ltr
           onClose={() => setDialog(null)}
           onSubmit={async (username) => {
             await sendFriendRequest(me, username);
             await qc.invalidateQueries({ queryKey: ["friends"] });
-            notify("تم إرسال طلب الصداقة");
+            notify(tr("تم إرسال طلب الصداقة"));
           }}
         />
       )}
       {dialog && typeof dialog === "object" && server && (
         <AddChannelModal serverId={server.id} kind={dialog.addChannel} count={channels.length} onClose={() => setDialog(null)} />
       )}
+      {inviteFor && servers.some((s) => s.id === inviteFor) && (
+        <InviteModal me={me} server={servers.find((s) => s.id === inviteFor) as (typeof servers)[number]} friends={friends.friends} onClose={() => setInviteFor(null)} />
+      )}
+      {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
       {showProfile && profile && <ProfileModal me={me} email={email} profile={profile} onClose={() => setShowProfile(false)} />}
       {viewUser && (
         <UserProfileModal me={me} userId={viewUser} friends={friends} blockedIds={blocked.map((b) => b.id)} onClose={() => setViewUser(null)} />

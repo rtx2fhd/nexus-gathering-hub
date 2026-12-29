@@ -1,3 +1,4 @@
+import { tr } from "@/nexus/lib/i18n";
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
@@ -78,7 +79,7 @@ export function Modal({
         aria-label={label}
         onClick={(e) => e.stopPropagation()}
       >
-        <button className="modal-close" aria-label="إغلاق" onClick={onClose}>
+        <button className="modal-close" aria-label={tr("إغلاق")} onClick={onClose}>
           <X />
         </button>
         {children}

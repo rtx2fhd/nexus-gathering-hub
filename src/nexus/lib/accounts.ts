@@ -1,3 +1,4 @@
+import { tr } from "@/nexus/lib/i18n";
 import type { Session } from "@supabase/supabase-js";
 
 export type SavedAccount = {
@@ -35,7 +36,7 @@ export function rememberSession(session: Session) {
   const next: SavedAccount = {
     id: session.user.id,
     email: session.user.email ?? "",
-    name: prev?.name || metaName || (session.user.email ?? "").split("@")[0] || "عضو",
+    name: prev?.name || metaName || (session.user.email ?? "").split("@")[0] || tr("عضو"),
     access_token: session.access_token,
     refresh_token: session.refresh_token,
   };

@@ -1,3 +1,5 @@
+import { tr } from "@/nexus/lib/i18n";
+import { usePrefs } from "@/nexus/lib/prefs";
 import { StudioMark } from "@/nexus/lib/StudioMark";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
@@ -20,6 +22,7 @@ export const Route = createFileRoute("/reset-password")({
 });
 
 function ResetPasswordPage() {
+  usePrefs();
   const navigate = useNavigate();
   const [password, setPassword] = useState("");
   const [ready, setReady] = useState<boolean | null>(null);
@@ -52,31 +55,31 @@ function ResetPasswordPage() {
             <div className="brand-mark">N</div>
             <span>NEXUS</span>
           </div>
-          <h1>كلمة مرور جديدة</h1>
+          <h1>{tr("كلمة مرور جديدة")}</h1>
           {ready === false ? (
             <>
-              <p className="muted">هذا الرابط غير صالح أو انتهت صلاحيته. اطلب رابطًا جديدًا من صفحة الدخول.</p>
+              <p className="muted">{tr("هذا الرابط غير صالح أو انتهت صلاحيته. اطلب رابطًا جديدًا من صفحة الدخول.")}</p>
               <Link to="/auth" className="link-btn">
-                العودة لتسجيل الدخول
+                {tr("العودة لتسجيل الدخول")}
               </Link>
             </>
           ) : (
             <form onSubmit={submit} className="auth-form">
               <label>
-                كلمة المرور الجديدة
+                {tr("كلمة المرور الجديدة")}
                 <input
                   type="password"
                   required
                   minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="6 أحرف على الأقل"
+                  placeholder={tr("6 أحرف على الأقل")}
                   autoComplete="new-password"
                 />
               </label>
               {error && <div className="error">{error}</div>}
               <button className="primary full" disabled={busy || ready === null}>
-                حفظ كلمة المرور
+                {tr("حفظ كلمة المرور")}
               </button>
             </form>
           )}

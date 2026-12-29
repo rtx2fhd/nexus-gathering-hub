@@ -1,3 +1,4 @@
+import { tr } from "@/nexus/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,7 +14,7 @@ function Banner({ path, children }: { path: string | null; children?: React.Reac
   const url = useSignedUrl("avatars", path);
   return (
     <div className="profile-banner">
-      {url && <img src={url} alt="بانر الملف الشخصي" />}
+      {url && <img src={url} alt={tr("بانر الملف الشخصي")} />}
       {children}
     </div>
   );
@@ -53,11 +54,11 @@ export function ProfileModal({ me, email, profile, onClose }: { me: string; emai
   async function upload(file: File | undefined, field: "avatar_url" | "banner_url") {
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      notify("اختر ملف صورة.");
+      notify(tr("اختر ملف صورة."));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      notify("الحد الأقصى لحجم الصورة 5 ميجابايت.");
+      notify(tr("الحد الأقصى لحجم الصورة 5 ميجابايت."));
       return;
     }
     setBusy(true);
@@ -70,9 +71,9 @@ export function ProfileModal({ me, email, profile, onClose }: { me: string; emai
       if (field === "avatar_url") setAvatar(path);
       else setBanner(path);
       await qc.invalidateQueries({ queryKey: ["profile", me] });
-      notify(field === "avatar_url" ? "تم تحديث الصورة الشخصية" : "تم تحديث البانر");
+      notify(field === "avatar_url" ? tr("تم تحديث الصورة الشخصية") : tr("تم تحديث البانر"));
     } catch (e) {
-      notify("تعذر رفع الصورة: " + arError(e));
+      notify(tr("تعذر رفع الصورة: ") + arError(e));
     } finally {
       setBusy(false);
     }
@@ -80,11 +81,11 @@ export function ProfileModal({ me, email, profile, onClose }: { me: string; emai
 
   async function save() {
     if (!displayName.trim()) {
-      notify("اسم العرض مطلوب.");
+      notify(tr("اسم العرض مطلوب."));
       return;
     }
     if (!isValidUsername(username)) {
-      notify("اسم المستخدم: 3 إلى 24 حرفًا إنجليزيًا صغيرًا أو رقمًا أو _.");
+      notify(tr("اسم المستخدم: 3 إلى 24 حرفًا إنجليزيًا صغيرًا أو رقمًا أو _."));
       return;
     }
     setBusy(true);
@@ -99,7 +100,7 @@ export function ProfileModal({ me, email, profile, onClose }: { me: string; emai
     }
     setAccountName(me, displayName.trim());
     await qc.invalidateQueries({ queryKey: ["profile", me] });
-    notify("تم تحديث الملف الشخصي");
+    notify(tr("تم تحديث الملف الشخصي"));
     onClose();
   }
 
@@ -109,7 +110,7 @@ export function ProfileModal({ me, email, profile, onClose }: { me: string; emai
     if (error) {
       forgetAccount(account.id);
       setAccounts(listAccounts().filter((a) => a.id !== me));
-      notify("انتهت جلسة هذا الحساب. أضفه من جديد.");
+      notify(tr("انتهت جلسة هذا الحساب. أضفه من جديد."));
       return;
     }
     qc.clear();
@@ -134,16 +135,16 @@ export function ProfileModal({ me, email, profile, onClose }: { me: string; emai
   }
 
   return (
-    <Modal onClose={onClose} label="الملف الشخصي">
+    <Modal onClose={onClose} label={tr("الملف الشخصي")}>
       <Banner path={banner}>
         <button className="upload-chip" disabled={busy} onClick={() => bannerInput.current?.click()}>
-          <ImageUp size={12} /> تغيير البانر
+          <ImageUp size={12} /> {tr("تغيير البانر")}
         </button>
       </Banner>
       <div className="avatar-edit">
         <BigAvatar path={avatar} name={displayName || "?"} />
         <button className="link-btn" disabled={busy} onClick={() => avatarInput.current?.click()}>
-          تغيير الصورة الشخصية
+          {tr("تغيير الصورة الشخصية")}
         </button>
       </div>
       <input ref={avatarInput} type="file" accept="image/*" hidden data-testid="avatar-input" onChange={(e) => { void upload(e.target.files?.[0], "avatar_url"); e.target.value = ""; }} />
@@ -153,24 +154,24 @@ export function ProfileModal({ me, email, profile, onClose }: { me: string; emai
         @{profile.username} · {email}
       </p>
       <label>
-        اسم العرض
+        {tr("اسم العرض")}
         <input className="rtl" maxLength={40} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
       </label>
       <label>
-        اسم المستخدم
+        {tr("اسم المستخدم")}
         <input maxLength={24} value={username} autoCapitalize="none" onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} />
-        {!isValidUsername(username) && <span className="hint bad-text">3 إلى 24: حروف إنجليزية صغيرة وأرقام و _</span>}
-        {taken && <span className="hint bad-text">اسم المستخدم محجوز</span>}
+        {!isValidUsername(username) && <span className="hint bad-text">{tr("3 إلى 24: حروف إنجليزية صغيرة وأرقام و _")}</span>}
+        {taken && <span className="hint bad-text">{tr("اسم المستخدم محجوز")}</span>}
       </label>
       <label>
-        نبذة
-        <textarea maxLength={300} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="عرّف بنفسك…" dir="auto" />
+        {tr("نبذة")}
+        <textarea maxLength={300} value={bio} onChange={(e) => setBio(e.target.value)} placeholder={tr("عرّف بنفسك…")} dir="auto" />
       </label>
       <button className="primary full" disabled={busy || taken} onClick={() => void save()}>
-        حفظ التغييرات
+        {tr("حفظ التغييرات")}
       </button>
 
-      <div className="section-title">الحسابات على هذا الجهاز</div>
+      <div className="section-title">{tr("الحسابات على هذا الجهاز")}</div>
       {accounts.map((a) => (
         <button key={a.id} className="account-row" onClick={() => void switchTo(a)}>
           <div className="avatar">{(a.name[0] ?? "?").toUpperCase()}</div>
@@ -178,14 +179,14 @@ export function ProfileModal({ me, email, profile, onClose }: { me: string; emai
             <b>{a.name}</b>
             <small>{a.email}</small>
           </div>
-          <span className="hint">تبديل</span>
+          <span className="hint">{tr("تبديل")}</span>
         </button>
       ))}
       <button className="outline-btn full" onClick={() => void navigate({ to: "/auth" })}>
-        <UserPlus size={15} /> إضافة حساب آخر
+        <UserPlus size={15} /> {tr("إضافة حساب آخر")}
       </button>
       <button className="outline-btn full" onClick={() => void signOut()}>
-        <LogOut size={15} /> تسجيل الخروج
+        <LogOut size={15} /> {tr("تسجيل الخروج")}
       </button>
     </Modal>
   );
@@ -210,7 +211,7 @@ export function UserProfileModal({ me, userId, friends, blockedIds, onClose }: {
   }
 
   return (
-    <Modal onClose={onClose} label="ملف المستخدم">
+    <Modal onClose={onClose} label={tr("ملف المستخدم")}>
       <Banner path={profile?.banner_url ?? null} />
       <BigAvatar path={profile?.avatar_url ?? null} name={profile?.display_name ?? "?"} />
       <h2>{profile?.display_name ?? "…"}</h2>
@@ -219,19 +220,19 @@ export function UserProfileModal({ me, userId, friends, blockedIds, onClose }: {
       {userId !== me && profile && (
         <>
           {!isFriend && !pending && !blocked && (
-            <button className="primary full" onClick={() => void run(() => sendFriendRequestTo(me, userId), "تم إرسال طلب الصداقة")}>
-              <UserPlus size={15} /> إضافة صديق
+            <button className="primary full" onClick={() => void run(() => sendFriendRequestTo(me, userId), tr("تم إرسال طلب الصداقة"))}>
+              <UserPlus size={15} /> {tr("إضافة صديق")}
             </button>
           )}
-          {isFriend && <div className="notice">أنتما صديقان.</div>}
-          {pending && <div className="notice">يوجد طلب صداقة معلّق بينكما.</div>}
+          {isFriend && <div className="notice">{tr("أنتما صديقان.")}</div>}
+          {pending && <div className="notice">{tr("يوجد طلب صداقة معلّق بينكما.")}</div>}
           {blocked ? (
-            <button className="outline-btn full" onClick={() => void run(() => unblockUser(me, userId), "تم إلغاء الحظر")}>
-              إلغاء الحظر
+            <button className="outline-btn full" onClick={() => void run(() => unblockUser(me, userId), tr("تم إلغاء الحظر"))}>
+              {tr("إلغاء الحظر")}
             </button>
           ) : (
-            <button className="danger-btn full" style={{ marginTop: 9 }} onClick={() => void run(() => blockUser(me, userId), "تم حظر المستخدم")}>
-              <Ban size={15} /> حظر المستخدم
+            <button className="danger-btn full" style={{ marginTop: 9 }} onClick={() => void run(() => blockUser(me, userId), tr("تم حظر المستخدم"))}>
+              <Ban size={15} /> {tr("حظر المستخدم")}
             </button>
           )}
         </>
