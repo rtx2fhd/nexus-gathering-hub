@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- The app UI lives in `src/nexus/` (views, call engine, data helpers); routes only mount it. Why: the imported app is one screen with tabs.
+- The imported hand-written stylesheet is `src/nexus.css` (imported from `src/styles.css`); new UI reuses its classes instead of Tailwind utilities. Why: keeps the original look byte-for-byte.
+- WebRTC signalling and call presence go through the RLS-protected `call_signals` and `call_participants` tables, not Realtime broadcast. Why: only people allowed in a room may see or send signals.
+- Bots answer from a database trigger on `messages`; no bot logic or keys in the browser.
+- Storage buckets are private (public buckets are blocked); images are shown through signed URLs.
