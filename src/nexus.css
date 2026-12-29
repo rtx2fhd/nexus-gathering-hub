@@ -139,3 +139,12 @@ body{color:#f1f3ff;font-family:'IBM Plex Sans Arabic',sans-serif}
 .in-call .chat-layout{height:calc(100dvh - 165px)}
 .channel-card .card-actions{display:flex;gap:6px;align-items:center}
 @media(max-width:760px){.chat-layout{height:calc(100dvh - 70px)}.in-call .chat-layout{height:calc(100dvh - 135px)}}
+.chat-head .chat-title{display:flex;flex-direction:column;min-width:0}
+.user-meta{overflow:hidden}
+.user-meta b,.user-meta small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-meta small{direction:ltr;text-align:right}
+.stage{background:#060a14}
+.tiles{grid-auto-rows:auto;align-content:center}
+.tile{aspect-ratio:4/3;min-height:0}
+.tile.screen{aspect-ratio:16/9;min-height:0;max-height:62dvh;width:100%}
+@media(max-width:760px){.tiles{grid-auto-rows:auto}.tile{min-height:0}}

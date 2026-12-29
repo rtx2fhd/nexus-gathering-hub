@@ -145,7 +145,8 @@ function Shell({ me, email }: { me: string; email: string }) {
       .subscribe();
     const beat = () => {
       setNow(Date.now());
-      void supabase.rpc("touch_presence");
+      // Supabase requests only run once awaited or chained.
+      void supabase.rpc("touch_presence").then();
     };
     beat();
     const interval = setInterval(beat, 60_000);

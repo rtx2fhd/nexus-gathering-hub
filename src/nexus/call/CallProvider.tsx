@@ -110,7 +110,7 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
 
   // One listener for everything addressed to this user: rings, declines and WebRTC signalling.
   useEffect(() => {
-    void supabase.from("call_signals").delete().eq("to_id", me);
+    void supabase.from("call_signals").delete().eq("to_id", me).then();
     const channel = supabase
       .channel(`signals-${me}-${Math.random().toString(36).slice(2)}`)
       .on(
@@ -118,7 +118,7 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
         { event: "INSERT", schema: "public", table: "call_signals", filter: `to_id=eq.${me}` },
         (payload) => {
           const row = payload.new as SignalRow;
-          void supabase.from("call_signals").delete().eq("id", row.id);
+          void supabase.from("call_signals").delete().eq("id", row.id).then();
           const engine = engineRef.current;
           const body = (row.payload ?? {}) as { video?: boolean; reason?: string };
           if (row.kind === "ring") {
@@ -129,7 +129,7 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
                 to_id: row.from_id,
                 kind: "decline",
                 payload: { reason: "busy" },
-              });
+              }).then();
             } else setIncoming({ room: row.room_id, from: row.from_id, video: !!body.video });
             return;
           }
@@ -201,7 +201,8 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
     } else
       void supabase
         .from("call_signals")
-        .insert({ room_id: ring.room, from_id: me, to_id: ring.from, kind: "decline", payload: {} });
+        .insert({ room_id: ring.room, from_id: me, to_id: ring.from, kind: "decline", payload: {} })
+        .then();
   }
 
   const engine = engineRef.current;

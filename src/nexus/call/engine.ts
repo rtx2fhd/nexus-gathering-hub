@@ -89,8 +89,9 @@ export class CallEngine {
     this.me = opts.me;
   }
 
+  /** True while an outgoing private call has not been answered yet. */
   get isRinging() {
-    return this.status === "ringing";
+    return this.opts.ringing && this.status !== "active";
   }
 
   subscribe(listener: (s: CallSnapshot) => void) {
@@ -171,6 +172,10 @@ export class CallEngine {
       { onConflict: "room_id,user_id" },
     );
     if (error) throw new CallError("تعذر الانضمام للمكالمة: ليست لديك صلاحية دخول هذه الغرفة.");
+    if (this.ended) {
+      await this.updateRow({ active: false });
+      return;
+    }
 
     await new Promise<void>((resolve) => {
       const timeout = setTimeout(resolve, 5000);
@@ -204,6 +209,7 @@ export class CallEngine {
       .eq("room_id", this.room)
       .eq("active", true)
       .neq("user_id", this.me);
+    if (this.ended) return;
     const now = mine ? Date.parse(mine.last_seen) : Date.now();
     this.status = this.opts.ringing ? "ringing" : "active";
     // The person who joins calls everyone already in the room.

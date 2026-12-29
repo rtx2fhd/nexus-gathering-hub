@@ -156,7 +156,7 @@ export function ChatView({ me, target, title, subtitle, headAvatar, people, bots
           <ArrowRight />
         </button>
         {headAvatar}
-        <div>
+        <div className="chat-title">
           <b>{title}</b>
           <small>{subtitle}</small>
         </div>

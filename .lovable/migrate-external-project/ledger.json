@@ -1,5 +1,5 @@
 [
-  {"capability":"code","source":"nexus.zip (React + Vite single file)","outcome":"migrate","status":"in_progress","next_action":"port UI to TanStack Start keeping the design"},
+  {"capability":"code","source":"nexus.zip (React + Vite single file)","outcome":"migrate","status":"verified","next_action":"none"},
   {"capability":"schema","source":"supabase.sql","outcome":"migrate","status":"done","next_action":"none"},
   {"capability":"records","source":"none in archive","outcome":"migrate","status":"pending","next_action":"ask user for exports if the old database holds real data"},
   {"capability":"auth identities","source":"Supabase Auth (email/password)","outcome":"migrate","status":"pending","next_action":"ask user for user export if any real users exist"},
@@ -9,5 +9,5 @@
   {"capability":"public endpoints / webhooks / schedules","source":"none","outcome":"n/a","status":"done","next_action":"none"},
   {"capability":"secrets","source":".env.example (public keys only)","outcome":"replaced by Lovable Cloud","status":"done","next_action":"optional TURN_URLS, TURN_USERNAME, TURN_CREDENTIAL"},
   {"capability":"cutover","source":"n/a","outcome":"publish","status":"pending","next_action":"publish"},
-  {"capability":"verification","source":"n/a","outcome":"browser checks","status":"pending","next_action":"run checks"}
+  {"capability":"verification","source":"n/a","outcome":"browser checks","status":"verified in sandbox browser with 3 test users","next_action":"owner check of sign-up email on the published site"}
 ]
