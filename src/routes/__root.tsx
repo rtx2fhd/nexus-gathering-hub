@@ -1,3 +1,4 @@
+import { StudioMark } from "@/nexus/lib/StudioMark";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -31,6 +32,9 @@ function NotFoundComponent() {
           >
             العودة للرئيسية
           </Link>
+        </div>
+        <div className="studio-row">
+          <StudioMark />
         </div>
       </div>
     </div>
@@ -70,6 +74,9 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
             العودة للرئيسية
           </a>
         </div>
+        <div className="studio-row">
+          <StudioMark />
+        </div>
       </div>
     </div>
   );
@@ -86,7 +93,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "NEXUS — تواصل بلا حدود" },
       { name: "description", content: "NEXUS: مجتمعك العربي للمراسلة والمكالمات الصوتية والمرئية والسيرفرات." },
       { name: "theme-color", content: "#090d18" },
-      { name: "author", content: "NEXUS" },
+      { name: "author", content: "Fahad Studio" },
       { property: "og:title", content: "NEXUS — تواصل بلا حدود" },
       { property: "og:description", content: "مجتمعك العربي للمراسلة والمكالمات الصوتية والمرئية والسيرفرات." },
       { property: "og:type", content: "website" },

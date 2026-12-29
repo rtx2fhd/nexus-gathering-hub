@@ -1,3 +1,4 @@
+import { StudioMark } from "@/nexus/lib/StudioMark";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -79,6 +80,9 @@ function ResetPasswordPage() {
               </button>
             </form>
           )}
+          <div className="studio-row">
+            <StudioMark />
+          </div>
         </div>
       </div>
     </div>

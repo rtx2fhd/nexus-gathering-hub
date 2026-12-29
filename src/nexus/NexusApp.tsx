@@ -1,3 +1,4 @@
+import { StudioMark } from "@/nexus/lib/StudioMark";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -344,6 +345,9 @@ function Shell({ me, email }: { me: string; email: string }) {
           </div>
 
           <div className="side-bottom">
+            <div className="studio-row">
+              <StudioMark />
+            </div>
             <div className="user-card">
               <Avatar profile={profile ?? null} name={currentName} />
               <div className="user-meta">

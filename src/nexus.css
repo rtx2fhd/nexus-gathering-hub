@@ -148,3 +148,11 @@ body{color:#f1f3ff;font-family:'IBM Plex Sans Arabic',sans-serif}
 .tile{aspect-ratio:4/3;min-height:0}
 .tile.screen{aspect-ratio:16/9;min-height:0;max-height:62dvh;width:100%}
 @media(max-width:760px){.tiles{grid-auto-rows:auto}.tile{min-height:0}}
+/* Fahad Studio mark */
+.studio-mark{display:inline-flex;align-items:center;gap:9px;direction:ltr;background:#f5f5f3;border-radius:11px;padding:6px 12px 6px 7px;font-family:'Space Grotesk',sans-serif}
+.studio-f{width:24px;height:24px;border-radius:8px;background:#262926;color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}
+.studio-word{font-size:11px;letter-spacing:2px;font-weight:600;color:#8c8c8a;white-space:nowrap}
+.studio-word b{color:#1c1e1c;font-weight:700}
+.studio-row{display:flex;justify-content:center;margin-top:16px}
+.side-bottom .studio-row{margin:0 0 10px}
+.studio-fixed{position:fixed;bottom:14px;left:50%;transform:translateX(-50%)}

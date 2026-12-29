@@ -1,3 +1,4 @@
+import { StudioMark } from "@/nexus/lib/StudioMark";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
@@ -264,6 +265,9 @@ function AuthPage() {
           )}
           <div className="secure">
             <Shield size={14} /> تسجيل آمن بالبريد الإلكتروني مع التحقق
+          </div>
+          <div className="studio-row">
+            <StudioMark />
           </div>
         </div>
       </div>
