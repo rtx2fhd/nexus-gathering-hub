@@ -502,6 +502,7 @@ export type Database = {
         Returns: boolean
       }
       can_access_call_room: { Args: { _room: string }; Returns: boolean }
+      find_user_id_by_username: { Args: { _username: string }; Returns: string }
       is_blocked_between: { Args: { _a: string; _b: string }; Returns: boolean }
       join_server: { Args: { _code: string }; Returns: string }
       my_server_rank: { Args: { _server: string }; Returns: number }
@@ -517,6 +518,10 @@ export type Database = {
       touch_presence: { Args: Record<PropertyKey, never>; Returns: string }
       user_server_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       username_available: { Args: { _username: string }; Returns: boolean }
+      visible_profile_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
     }
     Enums: {
       [_ in never]: never

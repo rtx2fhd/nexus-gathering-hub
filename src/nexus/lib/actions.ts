@@ -3,10 +3,10 @@ import { supabase } from "@/integrations/supabase/client";
 export async function sendFriendRequest(me: string, rawUsername: string) {
   const username = rawUsername.trim().replace(/^@/, "").toLowerCase();
   if (!username) throw new Error("اكتب اسم المستخدم.");
-  const { data, error } = await supabase.from("profiles").select("id").eq("username", username).maybeSingle();
+  const { data, error } = await supabase.rpc("find_user_id_by_username", { _username: username });
   if (error) throw error;
   if (!data) throw new Error("لم نعثر على مستخدم بهذا الاسم.");
-  await sendFriendRequestTo(me, data.id);
+  await sendFriendRequestTo(me, data);
 }
 export async function sendFriendRequestTo(me: string, userId: string) {
   if (userId === me) throw new Error("هذا حسابك أنت.");
