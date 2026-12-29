@@ -1,1 +1,62 @@
 
+name: Build NEXUS APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Create Android wrapper
+        run: |
+          mkdir nexus-wrapper
+          cd nexus-wrapper
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+
+      - name: Configure NEXUS
+        working-directory: nexus-wrapper
+        run: |
+          mkdir www
+          echo '<html><body></body></html>' > www/index.html
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.fahad.nexus",
+            "appName": "NEXUS",
+            "webDir": "www",
+            "server": {
+              "url": "https://nexus-gathering-hub.lovable.app",
+              "cleartext": false
+            }
+          }
+          EOF
+
+      - name: Create Android project
+        working-directory: nexus-wrapper
+        run: npx cap add android
+
+      - name: Build APK
+        working-directory: nexus-wrapper
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXUS-APK
+          path: nexus-wrapper/android/app/build/outputs/apk/debug/app-debug.apk
