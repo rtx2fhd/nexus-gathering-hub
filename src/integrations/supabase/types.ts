@@ -283,6 +283,7 @@ export type Database = {
         Row: {
           attachment_name: string | null
           attachment_path: string | null
+          attachment_seconds: number | null
           attachment_type: string | null
           bot_id: string | null
           channel_id: string | null
@@ -296,6 +297,7 @@ export type Database = {
         Insert: {
           attachment_name?: string | null
           attachment_path?: string | null
+          attachment_seconds?: number | null
           attachment_type?: string | null
           bot_id?: string | null
           channel_id?: string | null
@@ -308,6 +310,7 @@ export type Database = {
         Update: {
           attachment_name?: string | null
           attachment_path?: string | null
+          attachment_seconds?: number | null
           attachment_type?: string | null
           bot_id?: string | null
           channel_id?: string | null
@@ -343,6 +346,33 @@ export type Database = {
             foreignKeyName: "messages_sender_id_fkey"
             columns: ["sender_id"]
             isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      premium_memberships: {
+        Row: {
+          premium_until: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          premium_until: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          premium_until?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "premium_memberships_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -501,6 +531,7 @@ export type Database = {
         Args: { _room: string; _user: string }
         Returns: boolean
       }
+      _is_premium: { Args: { _user: string }; Returns: boolean }
       can_access_call_room: { Args: { _room: string }; Returns: boolean }
       find_user_id_by_username: { Args: { _username: string }; Returns: string }
       is_blocked_between: { Args: { _a: string; _b: string }; Returns: boolean }

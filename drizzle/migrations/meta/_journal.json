@@ -29,6 +29,13 @@
       "when": 1798571142604,
       "tag": "0003_restrict_profiles_and_file_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798657167237,
+      "tag": "0004_premium_plan_limits",
+      "breakpoints": true
     }
   ]
 }
