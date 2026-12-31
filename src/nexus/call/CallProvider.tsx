@@ -13,6 +13,7 @@ import {
   MonitorUp,
   Phone,
   PhoneOff,
+  SlidersHorizontal,
   VolumeX,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,7 +21,7 @@ import { getIceServers, type IceServer } from "@/lib/ice.functions";
 import { fetchProfiles, type Profile } from "../lib/data";
 import { channelRoom, dmRoom } from "../lib/rules";
 import { Avatar, useNotify } from "../lib/ui";
-import { CallEngine, CallError, type CallSnapshot, type SignalRow } from "./engine";
+import { CallEngine, CallError, type CallSnapshot, type MicSettings, type SignalRow } from "./engine";
 
 type Meta = { room: string; kind: "dm" | "channel"; title: string; peerId?: string };
 type Incoming = { room: string; from: string; video: boolean };
@@ -51,6 +52,16 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
   const [meta, setMeta] = useState<Meta | null>(null);
   const [incoming, setIncomingState] = useState<Incoming | null>(null);
   const [expanded, setExpanded] = useState(true);
+  const [micMenu, setMicMenu] = useState(false);
+  const [micMonitoring, setMicMonitoring] = useState(false);
+  const [micUpdating, setMicUpdating] = useState(false);
+  const [sharePending, setSharePending] = useState(false);
+  const [micSettings, setMicSettings] = useState<MicSettings>({
+    noiseSuppression: true,
+    echoCancellation: true,
+    autoGainControl: true,
+    voiceIsolation: true,
+  });
 
   const setIncoming = useCallback((next: Incoming | null) => {
     incomingRef.current = next;
@@ -78,12 +89,15 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
         iceServers,
         ringing: !!ringTo,
         endWhenAlone: next.kind === "dm",
+        micSettings,
         onNotice: notify,
         onEnded: (reason) => {
           if (engineRef.current === engine) engineRef.current = null;
           if (ringTimer.current) clearTimeout(ringTimer.current);
           setSnap(null);
           setMeta(null);
+          setMicMonitoring(false);
+          setMicMenu(false);
           if (reason) notify(reason);
         },
       });
@@ -106,7 +120,7 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
         void engine.leave(e instanceof CallError ? e.message : tr("تعذر بدء المكالمة. تحقق من اتصالك وحاول مجددًا."));
       }
     },
-    [me, notify, getIce],
+    [me, notify, getIce, micSettings],
   );
 
   // One listener for everything addressed to this user: rings, declines and WebRTC signalling.
@@ -249,7 +263,7 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
                     p.screen && (
                       <div className="tile screen" key={"s" + p.id} data-testid="tile-screen-remote">
                         <VideoEl stream={p.screen} />
-                        <div className="tile-nametr(">{tr("شاشة")} {profileOf(p.id)?.display_name ?? ")عضو"}</div>
+                        <div className="tile-name">{tr("شاشة")} {profileOf(p.id)?.display_name ?? tr("عضو")}</div>
                       </div>
                     ),
                 )}
@@ -323,8 +337,11 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
                 className={"control" + (snap.sharing ? " active" : "")}
                 aria-label={snap.sharing ? tr("إيقاف مشاركة الشاشة") : tr("مشاركة الشاشة")}
                 aria-pressed={snap.sharing}
-                disabled={snap.status === "joining"}
-                onClick={() => void engine.toggleShare()}
+                disabled={snap.status === "joining" || sharePending}
+                onClick={() => {
+                  setSharePending(true);
+                  void engine.toggleShare().finally(() => setSharePending(false));
+                }}
               >
                 <MonitorUp />
               </button>
@@ -337,6 +354,58 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
               >
                 {snap.camera ? <Camera /> : <CameraOff />}
               </button>
+              <div className="mic-menu-wrap">
+                <button
+                  className={"control" + (micMenu ? " active" : "")}
+                  aria-label={tr("إعدادات المايك")}
+                  aria-expanded={micMenu}
+                  onClick={() => setMicMenu((open) => !open)}
+                >
+                  <SlidersHorizontal />
+                </button>
+                {micMenu && (
+                  <div className="call-mic-panel glass" role="dialog" aria-label={tr("إعدادات المايك")}>
+                    <b>{tr("إعدادات المايك")}</b>
+                    <button
+                      type="button"
+                      className={"mic-option" + (micMonitoring ? " on" : "")}
+                      onClick={async () => {
+                        await engine.toggleMicMonitor();
+                        setMicMonitoring(engine.isMonitoring);
+                      }}
+                    >
+                      <span>{tr("سماع صوتي")}</span>
+                      <i className={"toggle" + (micMonitoring ? " on" : "")} />
+                    </button>
+                    {([
+                      ["voiceIsolation", "عزل الصوت"],
+                      ["noiseSuppression", "تقليل الضوضاء"],
+                      ["echoCancellation", "إلغاء الصدى"],
+                      ["autoGainControl", "تحسين مستوى الصوت"],
+                    ] as const).map(([key, label]) => (
+                      <button
+                        type="button"
+                        className={"mic-option" + (micSettings[key] ? " on" : "")}
+                        key={key}
+                        disabled={micUpdating}
+                        onClick={() => {
+                          const next = { ...micSettings, [key]: !micSettings[key] };
+                          setMicUpdating(true);
+                          void engine
+                            .updateMicSettings(next)
+                            .then((applied) => {
+                              if (applied) setMicSettings(applied);
+                            })
+                            .finally(() => setMicUpdating(false));
+                        }}
+                      >
+                        <span>{tr(label)}</span>
+                        <i className={"toggle" + (micSettings[key] ? " on" : "")} />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
               <button
                 className="control"
                 aria-label={expanded ? tr("تصغير المكالمة") : tr("تكبير المكالمة")}

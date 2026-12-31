@@ -41,6 +41,13 @@ export type CallSnapshot = {
   peers: PeerView[];
 };
 
+export type MicSettings = {
+  noiseSuppression: boolean;
+  echoCancellation: boolean;
+  autoGainControl: boolean;
+  voiceIsolation: boolean;
+};
+
 export class CallError extends Error {}
 
 /** Turns a browser media failure into a message the user can act on. */
@@ -61,6 +68,7 @@ type Options = {
   me: string;
   iceServers: IceServer[];
   ringing: boolean;
+  micSettings?: MicSettings;
   /** One-to-one rooms end when the other person leaves. */
   endWhenAlone: boolean;
   onNotice: (text: string) => void;
@@ -80,14 +88,26 @@ export class CallEngine {
   private deaf = false;
   private camera = false;
   private sharing = false;
+  private sharePending = false;
   private ended = false;
   private channel: ReturnType<typeof supabase.channel> | null = null;
   private heartbeat: ReturnType<typeof setInterval> | null = null;
   private listeners = new Set<(s: CallSnapshot) => void>();
+  private micSettings: MicSettings;
+  private monitorContext: AudioContext | null = null;
+  private monitorSource: MediaStreamAudioSourceNode | null = null;
+  private monitorGain: GainNode | null = null;
+  private monitoring = false;
 
   constructor(private readonly opts: Options) {
     this.room = opts.room;
     this.me = opts.me;
+    this.micSettings = opts.micSettings ?? {
+      noiseSuppression: true,
+      echoCancellation: true,
+      autoGainControl: true,
+      voiceIsolation: true,
+    };
   }
 
   /** True while an outgoing private call has not been answered yet. */
@@ -142,16 +162,26 @@ export class CallEngine {
   async join(video: boolean) {
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia)
       throw new CallError(tr("هذا المتصفح لا يدعم المكالمات، أو أن الصفحة ليست عبر اتصال آمن (HTTPS)."));
-    const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+    const audio: MediaTrackConstraints = {
+      echoCancellation: this.micSettings.echoCancellation,
+      noiseSuppression: this.micSettings.noiseSuppression,
+      autoGainControl: this.micSettings.autoGainControl,
+      ...(this.micSettings.voiceIsolation ? { advanced: [{ voiceIsolation: true } as MediaTrackConstraintSet] } : {}),
+    };
     try {
       this.local = await navigator.mediaDevices.getUserMedia({ audio, video });
     } catch (e) {
+      const basicAudio = { echoCancellation: this.micSettings.echoCancellation, noiseSuppression: this.micSettings.noiseSuppression, autoGainControl: this.micSettings.autoGainControl };
+      try {
+        this.local = await navigator.mediaDevices.getUserMedia({ audio: basicAudio, video });
+      } catch (basicError) {
       if (!video) throw new CallError(mediaErrorMessage(e, "mic"));
       try {
-        this.local = await navigator.mediaDevices.getUserMedia({ audio, video: false });
+        this.local = await navigator.mediaDevices.getUserMedia({ audio: basicAudio, video: false });
         this.opts.onNotice(mediaErrorMessage(e, "camera") + tr(" تم الدخول بالصوت فقط."));
       } catch (e2) {
         throw new CallError(mediaErrorMessage(e2, "mic"));
+      }
       }
     }
     if (this.ended) {
@@ -410,6 +440,106 @@ export class CallEngine {
     this.emit();
   }
 
+  async updateMicSettings(next: MicSettings) {
+    if (!this.local || this.ended) return null;
+    try {
+      const constraints: MediaTrackConstraints = {
+        echoCancellation: next.echoCancellation,
+        noiseSuppression: next.noiseSuppression,
+        autoGainControl: next.autoGainControl,
+        ...(next.voiceIsolation ? { advanced: [{ voiceIsolation: true } as MediaTrackConstraintSet] } : {}),
+      };
+      let replacement: MediaStream;
+      try {
+        replacement = await navigator.mediaDevices.getUserMedia({ audio: constraints, video: false });
+      } catch {
+        replacement = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: next.echoCancellation,
+            noiseSuppression: next.noiseSuppression,
+            autoGainControl: next.autoGainControl,
+          },
+          video: false,
+        });
+      }
+      const replacementTrack = replacement.getAudioTracks()[0];
+      if (!replacementTrack) {
+        replacement.getTracks().forEach((track) => track.stop());
+        throw new CallError(tr("لم نعثر على المايك."));
+      }
+      for (const oldTrack of this.local.getAudioTracks()) {
+        for (const peer of this.peers.values()) {
+          const sender = peer.senders.get(oldTrack.id);
+          if (sender) {
+            await sender.replaceTrack(replacementTrack);
+            peer.senders.delete(oldTrack.id);
+            peer.senders.set(replacementTrack.id, sender);
+          }
+        }
+        oldTrack.stop();
+        this.local.removeTrack(oldTrack);
+      }
+      this.local.addTrack(replacementTrack);
+      if (this.muted) replacementTrack.enabled = false;
+      if (this.monitoring) this.restartMonitor();
+      const settings = replacementTrack.getSettings() as MediaTrackSettings & { voiceIsolation?: boolean };
+      const applied = {
+        ...next,
+        voiceIsolation: !next.voiceIsolation || settings.voiceIsolation === true,
+      };
+      this.micSettings = applied;
+      this.emit();
+      this.opts.onNotice(tr("تم تطبيق إعدادات المايك."));
+      return applied;
+    } catch (e) {
+      this.opts.onNotice(mediaErrorMessage(e, "mic"));
+      return null;
+    }
+  }
+
+  async toggleMicMonitor() {
+    if (this.monitoring) {
+      this.stopMonitor();
+      this.opts.onNotice(tr("تم إيقاف سماع صوت المايك."));
+      return false;
+    }
+    if (!this.local) return false;
+    try {
+      this.monitorContext ??= new AudioContext();
+      await this.monitorContext.resume();
+      this.restartMonitor();
+      this.opts.onNotice(tr("تفعيل سماع صوت المايك للاختبار."));
+      return true;
+    } catch {
+      this.opts.onNotice(tr("تعذر تشغيل اختبار المايك."));
+      return false;
+    }
+  }
+
+  get isMonitoring() {
+    return this.monitoring;
+  }
+
+  private restartMonitor() {
+    this.stopMonitor(false);
+    if (!this.local || !this.monitorContext) return;
+    this.monitorSource = this.monitorContext.createMediaStreamSource(this.local);
+    this.monitorGain = this.monitorContext.createGain();
+    this.monitorGain.gain.value = 0.35;
+    this.monitorSource.connect(this.monitorGain);
+    this.monitorGain.connect(this.monitorContext.destination);
+    this.monitoring = true;
+  }
+
+  private stopMonitor(notify = false) {
+    this.monitorSource?.disconnect();
+    this.monitorGain?.disconnect();
+    this.monitorSource = null;
+    this.monitorGain = null;
+    this.monitoring = false;
+    if (notify) return;
+  }
+
   async toggleCamera() {
     if (!this.local || this.ended) return;
     if (this.camera) {
@@ -445,7 +575,7 @@ export class CallEngine {
   }
 
   async toggleShare() {
-    if (this.ended) return;
+    if (this.ended || this.sharePending) return;
     if (this.sharing) {
       this.stopShare();
       return;
@@ -454,6 +584,7 @@ export class CallEngine {
       this.opts.onNotice(tr("مشاركة الشاشة غير مدعومة في هذا المتصفح (غالبًا متصفحات الجوال)."));
       return;
     }
+    this.sharePending = true;
     try {
       const screen = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
       if (this.ended) {
@@ -469,6 +600,8 @@ export class CallEngine {
       this.emit();
     } catch (e) {
       this.opts.onNotice(mediaErrorMessage(e, "screen"));
+    } finally {
+      this.sharePending = false;
     }
   }
 
@@ -490,6 +623,9 @@ export class CallEngine {
 
   async leave(reason?: string) {
     if (this.ended) return;
+    this.stopMonitor();
+    await this.monitorContext?.close();
+    this.monitorContext = null;
     const peers = [...this.peers.values()];
     for (const peer of peers) this.send(peer, "bye", {});
     this.ended = true;

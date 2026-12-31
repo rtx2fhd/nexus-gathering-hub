@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Copy, Send } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { FriendEntry, Server } from "../lib/data";
 import { tr } from "../lib/i18n";
 import { inviteLink } from "../lib/invites";
-import { THEMES, setLang, setTheme, usePrefs, type Theme } from "../lib/prefs";
+import { THEMES, clearGlassBackground, loadGlassBackground, setGlassBackground, setGlassBackgroundOpacity, setGlassBlur, setGlassOpacity, setLang, setTheme, usePrefs, type Theme } from "../lib/prefs";
 import { arError } from "../lib/rules";
 import { Avatar, Modal, useNotify } from "../lib/ui";
 
@@ -12,7 +12,12 @@ const themeName = (t: Theme) => (t === "nexus" ? tr("الحالي") : t === "dar
 
 /** Language and theme, from the side menu. */
 export function SettingsModal({ onClose }: { onClose: () => void }) {
-  const { lang, theme } = usePrefs();
+  const { lang, theme, glassOpacity, glassBlur, glassBackgroundOpacity } = usePrefs();
+  const [customBackgroundName, setCustomBackgroundName] = useState<string | null>(null);
+  const [backgroundError, setBackgroundError] = useState("");
+  useEffect(() => {
+    void loadGlassBackground().then((name) => setCustomBackgroundName(name));
+  }, []);
   return (
     <Modal onClose={onClose} label={tr("اللغة والمظهر")}>
       <h2>{tr("اللغة والمظهر")}</h2>
@@ -33,6 +38,94 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
           </button>
         ))}
       </div>
+      {theme === "glass" && (
+        <div className="glass-controls">
+          <label className="range-field">
+            <span>{tr("درجة الشفافية")} <b>{glassOpacity}%</b></span>
+            <input
+              type="range"
+              min="5"
+              max="60"
+              step="1"
+              value={glassOpacity}
+              onChange={(event) => setGlassOpacity(Number(event.target.value))}
+              aria-label={tr("درجة الشفافية")}
+            />
+          </label>
+          <label className="range-field">
+            <span>{tr("درجة الضبابية")} <b>{glassBlur}px</b></span>
+            <input
+              type="range"
+              min="0"
+              max="40"
+              step="1"
+              value={glassBlur}
+              onChange={(event) => setGlassBlur(Number(event.target.value))}
+              aria-label={tr("درجة الضبابية")}
+            />
+          </label>
+          <label className="range-field">
+            <span>{tr("شفافية خلفية الزجاج")} <b>{glassBackgroundOpacity}%</b></span>
+            <input
+              type="range"
+              min="5"
+              max="100"
+              step="1"
+              value={glassBackgroundOpacity}
+              onChange={(event) => setGlassBackgroundOpacity(Number(event.target.value))}
+              aria-label={tr("شفافية خلفية الزجاج")}
+            />
+          </label>
+          <div className="background-upload">
+            <div>
+              <span>{tr("خلفية الزجاج")}</span>
+              <small>{customBackgroundName ?? tr("الخلفية الافتراضية")}</small>
+            </div>
+            <div className="background-upload-actions">
+              <label className="outline-btn background-upload-label">
+                {tr("اختيار صورة")}
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/svg+xml,image/bmp,image/x-icon,.jpg,.jpeg,.png,.webp,.avif,.gif,.svg,.bmp,.ico"
+                  onChange={async (event) => {
+                    const file = event.target.files?.[0];
+                    if (!file) return;
+                    setBackgroundError("");
+                    const result = await setGlassBackground(file);
+                    if (!result.ok) {
+                      setBackgroundError(
+                        result.message === "size"
+                          ? tr("الحد الأقصى للصورة 100 ميغابايت.")
+                          : result.message === "type"
+                            ? tr("صيغة الصورة غير مدعومة.")
+                            : tr("تعذر حفظ الصورة على هذا الجهاز."),
+                      );
+                    } else {
+                      setCustomBackgroundName(file.name);
+                    }
+                    event.target.value = "";
+                  }}
+                />
+              </label>
+              {customBackgroundName && (
+                <button
+                  type="button"
+                  className="outline-btn"
+                  onClick={async () => {
+                    if (await clearGlassBackground()) {
+                      setCustomBackgroundName(null);
+                      setBackgroundError("");
+                    } else setBackgroundError(tr("تعذر حذف الصورة."));
+                  }}
+                >
+                  {tr("إزالة")}
+                </button>
+              )}
+            </div>
+            {backgroundError && <small className="bad-text">{backgroundError}</small>}
+          </div>
+        </div>
+      )}
       <p className="hint">{tr("يُحفظ اختيارك على هذا الجهاز.")}</p>
     </Modal>
   );
