@@ -210,7 +210,7 @@ export function CallProvider({ me, children }: { me: string; children: ReactNode
     if (accept) {
       const from = profileOf(ring.from);
       void start(
-        { room: ring.room, kind: "dm", title: from?.display_name ?? tr("مكالمة"), peerId: ring.from },
+       { room: ring.room, kind: ring.room.startsWith("channel:") ? "channel" : "dm", title: from?.display_name ?? tr("مكالمة"), peerId: ring.room.startsWith("channel:") ? undefined : ring.from }, 
         ring.video,
       );
     } else
