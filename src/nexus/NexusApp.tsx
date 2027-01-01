@@ -46,7 +46,8 @@ import {
 import { arError, canManageServer, channelRoom, isOnline } from "./lib/rules";
 import { Avatar, Modal, ToastProvider, useNotify } from "./lib/ui";
 import { ChatView } from "./views/ChatView";
-import { InviteModal, PremiumPreviewModal, SettingsModal } from "./views/Extras";
+import { InviteModal, SettingsModal } from "./views/Extras";
+import { PremiumPreviewModal } from "./views/PremiumModal"; 
 import { FriendsView, type FriendsSub } from "./views/FriendsView";
 import { ProfileModal, UserProfileModal } from "./views/ProfileModals";
 import { AddChannelModal, BotsView, ChannelsView, HashIcon, MembersView, NoServer } from "./views/ServerViews";
