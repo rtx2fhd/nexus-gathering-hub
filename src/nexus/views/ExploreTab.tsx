@@ -77,4 +77,49 @@ export function ExploreTab() {
       : await db.from("friendships").insert({ requester_id: me, receiver_id: p.id });
     notify(error ? "تعذر تنفيذ العملية" : "تم");
     setVersion((v) => v + 1);
-    void qc.inval
+        void qc.invalidateQueries({ queryKey: ["friends"] });
+  }
+
+  return (
+    <>
+      <button type="button" className="tab" onClick={() => setOpen(true)}>استكشاف</button>
+      {open && (
+        <Modal onClose={() => { setOpen(false); setMine(false); }} label="استكشاف" wide>
+          <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+            <button type="button" className={"chip" + (!mine ? " on" : "")} onClick={() => setMine(false)}>الحسابات</button>
+            <button type="button" className={"chip" + (mine ? " on" : "")} onClick={() => setMine(true)}>بطاقتي</button>
+          </div>
+          {mine ? (
+            <MyCard />
+          ) : (
+            <>
+              <input placeholder="ابحث باسم المستخدم أو الاسم" value={search} onChange={(e) => setSearch(e.target.value)} />
+              <div style={{ display: "grid", gap: 8, marginTop: 12, maxHeight: "55vh", overflowY: "auto" }}>
+                {people === null && <p>جاري التحميل…</p>}
+                {people?.length === 0 && <p>لا توجد نتائج.</p>}
+                {people?.map((p) => (
+                  <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <Pic path={p.avatar_url} name={p.display_name} size={40} />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontWeight: 600 }}>{p.display_name}</div>
+                      <div dir="ltr" style={{ opacity: 0.65, fontSize: 12 }}>@{p.username}</div>
+                    </div>
+                    <button
+                      type="button"
+                      className={p.relation === "friend" ? "chip" : "primary"}
+                      disabled={p.relation === "sent" || p.relation === "friend"}
+                      onClick={() => void act(p)}
+                    >
+                      {LABEL[p.relation] ?? "إضافة"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </Modal>
+      )}
+    </>
+  );
+}
+
