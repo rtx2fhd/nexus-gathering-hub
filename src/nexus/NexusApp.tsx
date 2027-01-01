@@ -8,6 +8,7 @@ import {
   Bot as BotIcon,
   ChevronDown,
   Compass,
+  Crown,
   LogOut,
   Menu,
   MessageCircle,
@@ -45,10 +46,11 @@ import {
 import { arError, canManageServer, channelRoom, isOnline } from "./lib/rules";
 import { Avatar, Modal, ToastProvider, useNotify } from "./lib/ui";
 import { ChatView } from "./views/ChatView";
-import { InviteModal, SettingsModal } from "./views/Extras";
+import { InviteModal, PremiumPreviewModal, SettingsModal } from "./views/Extras";
 import { FriendsView, type FriendsSub } from "./views/FriendsView";
 import { ProfileModal, UserProfileModal } from "./views/ProfileModals";
 import { AddChannelModal, BotsView, ChannelsView, HashIcon, MembersView, NoServer } from "./views/ServerViews";
+import { readPremiumState } from "./lib/premium";
 
 type Tab = "friends" | "messages" | "channels" | "bots" | "members";
 type Dialog = null | "createServer" | "joinServer" | "addFriend" | { addChannel: "text" | "voice" };
@@ -83,6 +85,7 @@ function Shell({ me, email }: { me: string; email: string }) {
   const [drawer, setDrawer] = useState(false);
   const [inviteFor, setInviteFor] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+  const [showPremium, setShowPremium] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
   const { data: profile } = useQuery({ queryKey: ["profile", me], queryFn: () => fetchProfile(me) });
@@ -93,6 +96,10 @@ function Shell({ me, email }: { me: string; email: string }) {
   });
   const { data: blocked = [] } = useQuery({ queryKey: ["blocked", me], queryFn: () => fetchBlocked(me) });
   const { data: servers = [] } = useQuery({ queryKey: ["servers", me], queryFn: fetchServers });
+  const premiumState = readPremiumState(me);
+  const isPremium = premiumState !== null;
+  const ownedServerCount = servers.filter((item) => item.owner_id === me).length;
+  const serverLimit = isPremium ? 15 : 3;
   const server = servers.find((s) => s.id === activeServer) ?? null;
   const serverId = server?.id ?? null;
   const { data: channels = [] } = useQuery({
@@ -377,7 +384,7 @@ function Shell({ me, email }: { me: string; email: string }) {
             <div className="user-card">
               <Avatar profile={profile ?? null} name={currentName} />
               <div className="user-meta">
-                <b>{currentName}</b>
+                <b>{currentName}{isPremium && <Crown className="premium-crown-mini" size={12} aria-label={tr("بريميوم")} />}</b>
                 <small>@{profile?.username || "member"}</small>
               </div>
               <button className="icon-btn" aria-label={tr("الملف الشخصي والإعدادات")} onClick={() => setShowProfile(true)}>
@@ -402,6 +409,9 @@ function Shell({ me, email }: { me: string; email: string }) {
             <small>{tab === "friends" ? tr("مساحتك الاجتماعية") : (server?.name ?? "NEXUS COMMUNITY")}</small>
           </div>
           <div className="top-actions">
+            <button className="premium-entry" onClick={() => setShowPremium(true)}>
+              <Crown size={16} /> {tr("بريميوم")}
+            </button>
             <button
               className="icon-btn bell"
               aria-label={tr("طلبات الصداقة ({n})", { n: friends.incoming.length })}
@@ -542,10 +552,14 @@ function Shell({ me, email }: { me: string; email: string }) {
           placeholder={tr("مثال: فريق الألعاب")}
           action={tr("إنشاء")}
           maxLength={50}
+          allowCustomInvite={isPremium}
           onClose={() => setDialog(null)}
-          onSubmit={async (name) => {
+          onSubmit={async (name, inviteCode) => {
+            if (ownedServerCount >= serverLimit) {
+              throw new Error(isPremium ? tr("وصلت إلى الحد الأقصى 15 سيرفرًا.") : tr("حسابك العادي يسمح بـ 3 سيرفرات فقط."));
+            }
             const color = SERVER_COLORS[servers.length % SERVER_COLORS.length] ?? "#8b7cff";
-            const { data, error } = await supabase.from("servers").insert({ name, owner_id: me, color }).select("id").single();
+            const { data, error } = await supabase.from("servers").insert({ name, owner_id: me, color, ...(inviteCode ? { invite_code: inviteCode } : {}) }).select("id").single();
             if (error) throw error;
             await qc.invalidateQueries({ queryKey: ["servers"] });
             notify(tr("تم إنشاء السيرفر"));
@@ -591,7 +605,8 @@ function Shell({ me, email }: { me: string; email: string }) {
         <InviteModal me={me} server={servers.find((s) => s.id === inviteFor) as (typeof servers)[number]} friends={friends.friends} onClose={() => setInviteFor(null)} />
       )}
       {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
-      {showProfile && profile && <ProfileModal me={me} email={email} profile={profile} onClose={() => setShowProfile(false)} />}
+      {showPremium && <PremiumPreviewModal username={profile?.username} userId={me} onClose={() => setShowPremium(false)} />}
+      {showProfile && profile && <ProfileModal me={me} email={email} profile={profile} isPremium={isPremium} onClose={() => setShowProfile(false)} />}
       {viewUser && (
         <UserProfileModal me={me} userId={viewUser} friends={friends} blockedIds={blocked.map((b) => b.id)} onClose={() => setViewUser(null)} />
       )}
@@ -606,6 +621,7 @@ function NameDialog({
   action,
   maxLength,
   ltr,
+  allowCustomInvite,
   onClose,
   onSubmit,
 }: {
@@ -615,19 +631,26 @@ function NameDialog({
   action: string;
   maxLength: number;
   ltr?: boolean;
+  allowCustomInvite?: boolean;
   onClose: () => void;
-  onSubmit: (value: string) => Promise<void>;
+  onSubmit: (value: string, inviteCode?: string) => Promise<void>;
 }) {
   const [value, setValue] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!value.trim() || busy) return;
+    const normalizedCode = inviteCode.trim().toLowerCase();
+    if (allowCustomInvite && normalizedCode && !/^[a-z0-9]{3,4}$/.test(normalizedCode)) {
+      setError(tr("رمز الدعوة يجب أن يكون 3 أو 4 أحرف إنجليزية أو أرقام."));
+      return;
+    }
     setBusy(true);
     setError("");
     try {
-      await onSubmit(value.trim());
+      await onSubmit(value.trim(), normalizedCode || undefined);
       onClose();
     } catch (err) {
       setError(arError(err));
@@ -643,6 +666,12 @@ function NameDialog({
           {label}
           <input className={ltr ? "" : "rtl"} autoFocus required maxLength={maxLength} value={value} onChange={(e) => setValue(e.target.value)} placeholder={placeholder} autoCapitalize="none" />
         </label>
+        {allowCustomInvite && (
+          <label>
+            {tr("رابط دعوة قصير اختياري")}
+            <input className="ltr" maxLength={4} value={inviteCode} onChange={(e) => setInviteCode(e.target.value.toLowerCase().replace(/[^a-z0-9]/g, ""))} placeholder={tr("3 أو 4 أحرف")} autoCapitalize="none" />
+          </label>
+        )}
         {error && <div className="error">{error}</div>}
         <button className="primary full" disabled={busy} style={{ marginTop: 8 }}>
           {action}

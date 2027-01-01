@@ -48,6 +48,7 @@ export function arError(e: unknown): string {
   if (m.includes("rate limit") || m.includes("security purposes")) return tr("محاولات كثيرة. انتظر قليلًا ثم حاول مجددًا.");
   if (m.includes("profiles_username_key")) return tr("اسم المستخدم محجوز. اختر اسمًا آخر.");
   if (m.includes("profiles_username_format")) return tr("اسم المستخدم: 3 إلى 24 حرفًا إنجليزيًا صغيرًا أو رقمًا أو _.");
+  if (m.includes("servers_invite_code_key") || m.includes("duplicate key") && m.includes("invite_code")) return tr("رمز الدعوة مستخدم. جرّب رمزًا آخر.");
   if (m.includes("friendships_pair_key")) return tr("يوجد طلب صداقة أو صداقة قائمة مع هذا المستخدم.");
   if (m.includes("bot_commands_unique")) return tr("هذا الأمر موجود مسبقًا لهذا البوت.");
   if (m.includes("row-level security") || m.includes("not allowed") || m.includes("permission denied")) return tr("ليست لديك صلاحية لتنفيذ هذا الإجراء.");

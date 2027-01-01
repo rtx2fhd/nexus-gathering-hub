@@ -3,7 +3,7 @@ export const inviteLink = (origin: string, code: string) => `${origin.replace(/\
 
 /** Finds the invite code inside a link or a message that contains one. */
 export function parseInviteCode(text: string): string | null {
-  const m = /\/invite\/([a-z0-9]{4,20})(?![a-z0-9])/i.exec(text);
+  const m = /\/invite\/([a-z0-9]{3,20})(?![a-z0-9])/i.exec(text);
   return m?.[1] ? m[1].toLowerCase() : null;
 }
 
