@@ -98,7 +98,15 @@ export function GroupsTab() {
               <button type="button" className="outline-btn" onClick={() => setGroup(null)}>رجوع</button>
               <h2>{group.name}</h2>
               <p className="muted">{people.map((p) => p.display_name).join("، ")}</p>
-               <button type="button" className="primary full" onClick={async () => {
+              <button type="button" className="primary full" onClick={async () => {
+  if (call.room) return notify("أنت في مكالمة بالفعل");
+  call.joinChannel({ id: group.id, name: group.name });
+  const { data } = await supabase.auth.getUser();
+  const me = data.user?.id;
+  const rows = people.filter((p) => p.id !== me).map((p) => ({ room_id: `channel:${group.id}`, from_id: me, to_id: p.id, kind: "ring", payload: { video: false } }));
+  if (rows.length) await db.from("call_signals").insert(rows);
+  close();
+}}>📞 اتصال بالقروب</button>
   if (call.room) return notify("أنت في مكالمة بالفعل");
   call.joinChannel({ id: group.id, name: group.name });
   const { data } = await supabase.auth.getUser();
