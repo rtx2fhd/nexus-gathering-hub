@@ -120,4 +120,12 @@ export function GroupsTab() {
               {friends.filter((f) => !people.some((p) => p.id === f.id)).map((f) => (
                 <button type="button" key={f.id} className="chip" onClick={() => void run("add_group_member", { _group: group.id, _user: f.id }).then(() => loadChat(group.id))}>+ {f.display_name}</button>
               ))}
-              <button type="button" className="danger-btn full" onClick={() => void run("leave_group", { _group: group.id }).then((r) => { if (r.ok) { setGroup
+                            <button type="button" className="danger-btn full" onClick={() => void run("leave_group", { _group: group.id }).then((r) => { if (r.ok) { setGroup(null); void loadList(); } })}>مغادرة القروب</button>
+            </>
+          )}
+        </Modal>
+      )}
+    </>
+  );
+}
+
