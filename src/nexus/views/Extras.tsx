@@ -64,7 +64,7 @@ async function loadPremiumReceipt(id: string) {
 }
 
 /** Local-only walkthrough for the proposed premium subscription and admin ticket flow. */
-export function PremiumPreviewModal({ onClose, username, userId }: { onClose: () => void; username?: string; userId: string }) {
+export function PremiumPreviewModal({ onClose, username, userId }: { onClose: () => void; username?: string | undefined; userId: string }) {
   const notify = useNotify();
   const [receiptName, setReceiptName] = useState("");
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
@@ -100,7 +100,7 @@ export function PremiumPreviewModal({ onClose, username, userId }: { onClose: ()
         return [ticket.id, ""] as const;
       }
     })).then((entries) => {
-      if (active) setReceiptUrls(Object.fromEntries(entries.filter(([, url]) => url)));
+      if (active) setReceiptUrls(Object.fromEntries(entries.filter(([, url]) => url)) as Record<string, string>);
       else urls.forEach((url) => URL.revokeObjectURL(url));
     });
     return () => {
