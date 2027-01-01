@@ -7,6 +7,7 @@ import { acceptFriend, blockUser, removeFriendship, unblockUser } from "../lib/a
 import type { FriendData, Profile } from "../lib/data";
 import { arError, isOnline } from "../lib/rules";
 import { Avatar, useNotify } from "../lib/ui";
+import { ExploreTab } from "./ExploreTab";
 
 export type FriendsSub = "all" | "requests" | "blocked";
 
@@ -71,6 +72,7 @@ export function FriendsView({ me, data, blocked, search, now, sub, setSub, onMes
         <button role="tab" aria-selected={sub === "blocked"} className={"tab" + (sub === "blocked" ? " active" : "")} onClick={() => setSub("blocked")}>
           {tr("المحظورون")} <span>{blocked.length}</span>
         </button>
+        <ExploreTab />
       </div>
 
       {sub === "all" && (
