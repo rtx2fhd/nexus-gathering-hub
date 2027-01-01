@@ -107,9 +107,10 @@ export function ProfileModal({ me, email, profile, isPremium, onClose }: { me: s
     }
     setBusy(true);
     try {
-      const uploadBlob = isBannerVideo && file.type !== "video/mp4"
-        ? new File([file], file.name, { type: "video/mp4" })
-        : file;
+      if (isBannerVideo) notify("جاري رفع الفيديو… لا تقفل النافذة");
+const uploadBlob = isBannerVideo
+  ? new File([await file.arrayBuffer()], "banner.mp4", { type: "video/mp4" })
+  : file;
       const path = await uploadFile("avatars", me, uploadBlob, extension || "png");
       const { error } = await supabase.from("profiles").update(field === "avatar_url" ? { avatar_url: path } : { banner_url: path }).eq("id", me);
       if (error) throw error;
