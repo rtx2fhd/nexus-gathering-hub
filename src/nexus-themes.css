@@ -45,3 +45,8 @@ html[data-theme="glass"] :is(.modal,.pop,.toast){background:rgba(255,255,255,var
 .premium-payment,
 .premium-comparison,
 .premium-ticket { border-color: rgba(155, 89, 246, .55) !important; }
+/* premium wing */
+svg.lucide-crown * { display: none; }
+svg.lucide-crown {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ctext x='12' y='19' font-size='20' text-anchor='middle'%3E%F0%9F%AA%BD%3C/text%3E%3C/svg%3E") center / contain no-repeat;
+} 
