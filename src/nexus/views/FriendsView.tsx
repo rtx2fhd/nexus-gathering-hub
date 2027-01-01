@@ -8,7 +8,7 @@ import type { FriendData, Profile } from "../lib/data";
 import { arError, isOnline } from "../lib/rules";
 import { Avatar, useNotify } from "../lib/ui";
 import { ExploreTab } from "./ExploreTab";
-
+import { GroupsTab } from "./GroupsTab";
 export type FriendsSub = "all" | "requests" | "blocked";
 
 type Props = {
@@ -73,6 +73,7 @@ export function FriendsView({ me, data, blocked, search, now, sub, setSub, onMes
           {tr("المحظورون")} <span>{blocked.length}</span>
         </button>
         <ExploreTab />
+        <GroupsTab />
       </div>
 
       {sub === "all" && (
