@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* RGB channels so tailwind.config.ts can add alpha; lib/theme.ts mirrors them as hex. The NEXUS night palette from
+   src/nexus.css; the app is always dark, so both schemes carry the same values. */
+@layer base {
+  :root {
+    --background: 9 13 24;
+    --foreground: 241 243 255;
+    --card: 18 26 46;
+    --card-foreground: 241 243 255;
+    --primary: 121 92 255;
+    --primary-foreground: 255 255 255;
+    --secondary: 24 35 58;
+    --secondary-foreground: 241 243 255;
+    --muted: 24 35 58;
+    --muted-foreground: 155 168 195;
+    --destructive: 227 76 101;
+    --destructive-foreground: 255 255 255;
+    --border: 35 44 69;
+    --input: 24 35 58;
+    --success: 67 215 167;
+  }
+
+  .dark:root {
+    --background: 9 13 24;
+    --foreground: 241 243 255;
+    --card: 18 26 46;
+    --card-foreground: 241 243 255;
+    --primary: 121 92 255;
+    --primary-foreground: 255 255 255;
+    --secondary: 24 35 58;
+    --secondary-foreground: 241 243 255;
+    --muted: 24 35 58;
+    --muted-foreground: 155 168 195;
+    --destructive: 227 76 101;
+    --destructive-foreground: 255 255 255;
+    --border: 35 44 69;
+    --input: 24 35 58;
+    --success: 67 215 167;
+  }
+}
+
+/* react-native-web lets Text flex-shrink (native Yoga does not), so a one-line
+   tab label in the fixed-height tab item gets squeezed and clips its glyphs. */
+[role="tablist"] [role="tab"] > div[dir] {
+  flex-shrink: 0;
+}

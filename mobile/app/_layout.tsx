@@ -1,12 +1,15 @@
 // Gesture handler must load before navigation modules (Expo Router requirement).
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "../global.css";
+import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold } from "@expo-google-fonts/ibm-plex-sans-arabic";
+import { SpaceGrotesk_700Bold } from "@expo-google-fonts/space-grotesk";
 import Constants from "expo-constants";
+import { useFonts } from "expo-font";
 import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { colorScheme } from "nativewind";
 import { useLayoutEffect } from "react";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { LovablePreviewErrorReporter } from "../components/lovable-preview-error-reporter";
@@ -17,6 +20,7 @@ import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
+import { SessionProvider, useSession } from "../lib/nexus/session";
 import { navigationThemes, useAppColorScheme } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
 
@@ -54,8 +58,42 @@ export const unstable_settings = {
   },
 };
 
+// Pushed screens carry the native bar; tabs and sign-in draw their own titles.
+const pushed = {
+  headerShown: true,
+  headerShadowVisible: false,
+  headerBackButtonDisplayMode: "minimal",
+  headerTitleStyle: { fontFamily: "IBMPlexSansArabic_700Bold" },
+} as const;
+
+function Screens() {
+  const session = useSession();
+  // The saved session is still being read: the splash colour stays up for those few milliseconds.
+  if (session === undefined) return <View className="flex-1 bg-background" />;
+  return (
+    <Stack screenOptions={{ headerShown: false, ...platformStackOptions }}>
+      <Stack.Protected guard={!!session}>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="chat/[kind]/[id]" options={pushed} />
+        <Stack.Screen name="server/[id]" options={pushed} />
+        <Stack.Screen name="group/new" options={{ ...pushed, title: "قروب جديد" }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!session}>
+        <Stack.Screen name="auth" />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
 export default function RootLayout() {
   const scheme = useAppColorScheme();
+  const [fontsReady] = useFonts({
+    IBMPlexSansArabic_400Regular,
+    IBMPlexSansArabic_500Medium,
+    IBMPlexSansArabic_600SemiBold,
+    IBMPlexSansArabic_700Bold,
+    SpaceGrotesk_700Bold,
+  });
   const entranceReady = useEntranceReady();
 
   useLayoutEffect(() => {
@@ -71,7 +109,7 @@ export default function RootLayout() {
   }, [scheme]);
 
   // A few milliseconds on Android and web, while storage answers which screens have had their entrance.
-  if (!entranceReady) return null;
+  if (!entranceReady || !fontsReady) return null;
 
   return (
     // Native gesture components need this root, and Expo Router does not provide it.
@@ -84,14 +122,14 @@ export default function RootLayout() {
                 <LovablePreviewTextSelection />
                 <ReduceMotionSync />
                 <OSBridge />
-                <StatusBar style="auto" />
+                <StatusBar style="light" />
                 <ExpandHost>
-                  <Stack
-                    screenOptions={{
-                      headerShown: false,
-                      ...platformStackOptions,
-                    }}
-                  />
+                  {/* NEXUS is an Arabic app: everything lays out right to left, whatever the phone's language. */}
+                  <View style={{ flex: 1, direction: "rtl" }}>
+                    <SessionProvider>
+                      <Screens />
+                    </SessionProvider>
+                  </View>
                 </ExpandHost>
                 <ToastHost />
               </ThemeProvider>
